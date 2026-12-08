@@ -24,13 +24,16 @@ export class Atlas {
 
   async load(name: string): Promise<this> {
     const base = import.meta.env.BASE_URL; // "/" in dev, "/<repo>/" on GitHub Pages
-    const response = await fetch(`${base}assets/${name}.json`, { signal: AbortSignal.timeout(30000) });
+    const version = encodeURIComponent(__ASSET_VERSION__);
+    const response = await fetch(`${base}assets/${name}.json?v=${version}`, {
+      cache: "no-cache", signal: AbortSignal.timeout(30000),
+    });
     if (!response.ok) throw new Error(`Unable to load ${name} atlas (HTTP ${response.status}).`);
     const json: AtlasJson = await response.json();
     if (!json?.meta?.image || !json.frames || !(parseFloat(json.meta.scale) > 0)) throw new Error(`Invalid ${name} atlas metadata.`);
     this.scale = parseFloat(json.meta.scale);
     for (const [k, v] of Object.entries(json.frames)) this.frames[k] = v.frame;
-    this.img = await loadImage(`${base}assets/${json.meta.image}`);
+    this.img = await loadImage(`${base}assets/${json.meta.image}?v=${version}`);
     for (const [key, frame] of Object.entries(this.frames)) {
       if (![frame.x, frame.y, frame.w, frame.h].every(Number.isFinite) || frame.x < 0 || frame.y < 0 ||
           frame.w <= 0 || frame.h <= 0 || frame.x + frame.w > this.img.naturalWidth || frame.y + frame.h > this.img.naturalHeight) {

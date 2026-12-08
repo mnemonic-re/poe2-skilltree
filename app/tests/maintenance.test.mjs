@@ -15,7 +15,8 @@ function load(file) {
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} };
   cache.set(file, module);
-  const source = fs.readFileSync(file, 'utf8').replaceAll('import.meta.env.BASE_URL', '"/"');
+  const source = fs.readFileSync(file, 'utf8').replaceAll('import.meta.env.BASE_URL', '"/"')
+    .replaceAll('__ASSET_VERSION__', '"test-deployment"');
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021, esModuleInterop: true } }).outputText;
   vm.runInThisContext(`(function(require,module,exports){${output}\n})`, { filename: file })(
     (specifier) => load(path.resolve(path.dirname(file), specifier)), module, module.exports);
@@ -27,7 +28,7 @@ const { buildReducer, initialBuild, previewAllocation } = lib('buildState');
 const { buildPoints, classAtStart, validateBuild, requirementsMet } = lib('buildRules');
 const { serializeBuild, deserializeBuild } = lib('buildSerializer');
 const { DATASET } = lib('dataset');
-const { validateTreeAssets } = lib('atlas');
+const { Atlas, validateTreeAssets } = lib('atlas');
 const { addAscendancyPreviews } = lib('ascendancyPreviews');
 const raw = JSON.parse(fs.readFileSync(path.join(root, 'data', DATASET.file), 'utf8'));
 const tree = parseTree(raw);
@@ -40,6 +41,28 @@ const select = (idx, id) => {
 const click = (state, key) => buildReducer(state, { type: 'clickNode', tree, node: tree.nodes.get(key) });
 const encode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const legacy = { v: '0.5', c: 6, a: null, m: 0, b: 123, al: '', as: '' };
+
+test('atlas metadata and image requests share the deployment version and metadata is revalidated', async () => {
+  const fetchBefore = globalThis.fetch, imageBefore = globalThis.Image;
+  const requests = [];
+  try {
+    globalThis.fetch = async (url, options) => {
+      requests.push({ url, cache: options.cache });
+      return Response.json({ frames: { example: { frame: { x: 0, y: 0, w: 10, h: 10 } } },
+        meta: { image: 'example.webp', scale: '0.5', size: { w: 10, h: 10 } } });
+    };
+    globalThis.Image = class {
+      naturalWidth = 10;
+      naturalHeight = 10;
+      set src(url) { requests.push({ url }); queueMicrotask(() => this.onload?.()); }
+    };
+    await new Atlas().load('example');
+    assert.deepEqual(requests, [
+      { url: '/assets/example.json?v=test-deployment', cache: 'no-cache' },
+      { url: '/assets/example.webp?v=test-deployment' },
+    ]);
+  } finally { globalThis.fetch = fetchBefore; globalThis.Image = imageBefore; }
+});
 
 test('reveal previews preserve the official graph and register positions against the artwork', () => {
   const preview = addAscendancyPreviews(tree);

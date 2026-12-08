@@ -58,7 +58,7 @@ async function fetchTextWithProgress(url: string, onProgress?: ProgressFn): Prom
 /** Load the single canonical export and reject mismatched/cached revisions. */
 export async function loadTree(onProgress?: ProgressFn): Promise<ParsedTree> {
   const text = await fetchTextWithProgress(
-    `${import.meta.env.BASE_URL}data/${DATASET.file}`,
+    `${import.meta.env.BASE_URL}data/${DATASET.file}?v=${encodeURIComponent(DATASET.revision)}`,
     onProgress
   );
   const raw = JSON.parse(text);
