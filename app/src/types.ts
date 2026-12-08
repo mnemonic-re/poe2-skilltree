@@ -26,6 +26,13 @@ export interface RawNode {
   grantedDexterity?: number;
   grantedIntelligence?: number;
   grantedPassivePoints?: number;
+  passivePointsGranted?: number;
+  weaponPassivePointsGranted?: number;
+  isFree?: boolean;
+  isMultipleChoice?: boolean;
+  isMultipleChoiceOption?: boolean;
+  multipleChoiceParent?: number | string;
+  unlockConstraint?: { nodes?: number[]; ascendancy?: string };
 }
 
 export interface RawGroup {
@@ -48,6 +55,20 @@ export interface Ascendancy {
   name: string;
   image?: string;
   flavourText?: string;
+  preview?: boolean;
+  backgroundFrame?: string;
+}
+
+/** Values transcribed from a revealed skill tooltip, retained at its shown level. */
+export interface SkillDescription {
+  name: string;
+  category: string;
+  tags: string[];
+  properties: string[];
+  requirements: string[];
+  description: string;
+  stats: string[];
+  quality: string[];
 }
 
 export interface SkillOverride {
@@ -116,6 +137,19 @@ export interface TreeNode {
   x: number;
   y: number;
   grantedPassivePoints?: number;
+  passivePointsGranted?: number;
+  weaponPassivePointsGranted?: number;
+  isFree?: boolean;
+  isMultipleChoice?: boolean;
+  isMultipleChoiceOption?: boolean;
+  multipleChoiceParent?: string;
+  unlockConstraint?: { nodes?: number[]; ascendancy?: string };
+  preview?: boolean;
+  ascendancyName?: string;
+  previewSocket?: boolean;
+  iconAtlas?: string;
+  skills?: SkillDescription[];
+  definitions?: { name: string; text: string[] }[];
 }
 
 export interface TreeEdge {
@@ -126,12 +160,14 @@ export interface TreeEdge {
   tx: number;
   ty: number;
   arc?: { cx: number; cy: number; r: number; a0: number; a1: number; ccw: boolean };
+  curve?: { cx: number; cy: number }; // source-traced quadratic reveal connection
   hidden?: boolean; // spokes from an ascendancy start — not rendered
   asc?: string; // intra-ascendancy edge (for the centered-ascendancy offset)
 }
 
 export interface ParsedTree {
   version: string;
+  revision: string;
   nodes: Map<string, TreeNode>;
   nodeList: TreeNode[];
   edges: TreeEdge[];
@@ -147,20 +183,3 @@ export interface ParsedTree {
   adjacency: Map<string, string[]>;
 }
 
-export type DiffStatus = "added" | "removed" | "stats" | "renamed";
-
-export interface DiffEntry {
-  status: DiffStatus;
-  oldName?: string;
-  newName?: string;
-  oldStats?: string[];
-  newStats?: string[];
-  // present for removed nodes (taken from 0.4 so we can ghost-render them)
-  ghost?: { x: number; y: number; name: string; kind: NodeKind };
-}
-
-export interface VersionDiff {
-  byKey: Map<string, DiffEntry>;
-  removed: DiffEntry[];
-  counts: { added: number; removed: number; stats: number; renamed: number };
-}

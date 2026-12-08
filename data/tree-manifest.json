@@ -1,0 +1,21 @@
+{
+  "file": "data-0.5.json",
+  "gameVersion": "0.5",
+  "revision": "poe2-0.5-2acd71fef0c6",
+  "sha256": "2acd71fef0c67e4b487c5dcf8d04ca8e6a0f7639b911af3a8f8a88c8e521dd3b",
+  "legacyBuildRevision": "poe2-0.5-2acd71fef0c6",
+  "source": "https://github.com/grindinggear/poe2-skilltree-export",
+  "status": "Awaiting the official 1.0 tree export",
+  "passiveBudget": 123,
+  "ascendancyBudget": 8,
+  "weaponSetBudget": 25,
+  "previewClasses": ["Duelist", "Shadow"],
+  "exportExceptions": {
+    "staleOverrides": { "11": ["19680", "55194"] },
+    "fallbackOverrideIcons": [
+      "Art/2DArt/SkillIcons/passives/LethalAssault.png",
+      "Art/2DArt/SkillIcons/passives/StunAvoidNotable.png",
+      "Art/2DArt/SkillIcons/passives/BattleRouse.png"
+    ]
+  }
+}

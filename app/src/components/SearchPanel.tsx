@@ -1,16 +1,13 @@
 import { memo } from "react";
 import { motion } from "framer-motion";
-import type { TreeNode, VersionDiff } from "../types";
+import type { TreeNode } from "../types";
 import { KIND_LABEL } from "../lib/text";
-import { DIFF_COLORS } from "../lib/diff";
 
 interface Props {
   query: string;
   setQuery: (q: string) => void;
   results: TreeNode[];
   total: number;
-  diff: VersionDiff | null;
-  diffOn: boolean;
   onPick: (n: TreeNode) => void;
 }
 
@@ -22,7 +19,7 @@ const KIND_COLOR: Record<string, string> = {
   mastery: "#c8a35a",
 };
 
-function SearchPanel({ query, setQuery, results, total, diff, diffOn, onPick }: Props) {
+function SearchPanel({ query, setQuery, results, total, onPick }: Props) {
   return (
     <motion.div
       className="panel search"
@@ -48,8 +45,7 @@ function SearchPanel({ query, setQuery, results, total, diff, diffOn, onPick }: 
       {query && results.length > 0 && (
         <div className="search__results">
           {results.map((n) => {
-            const d = diffOn ? diff?.byKey.get(n.key) : undefined;
-            const dot = d ? DIFF_COLORS[d.status] : KIND_COLOR[n.kind] || "var(--ink-faint)";
+            const dot = KIND_COLOR[n.kind] || "var(--ink-faint)";
             return (
               <div className="search__row" key={n.key} onClick={() => onPick(n)}>
                 <span className="search__dot" style={{ background: dot, boxShadow: `0 0 6px ${dot}` }} />

@@ -1,39 +1,37 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Camera } from "./lib/camera";
-import { loadAtlases, type AtlasSet } from "./lib/atlas";
+import { loadAtlases, validateTreeAssets, type AtlasSet } from "./lib/atlas";
 import { loadTree } from "./lib/treeData";
-import { computeDiff } from "./lib/diff";
-import { buildReducer, initialBuild, ASC_BUDGET, SWAP_MAX, type Tag } from "./lib/buildState";
-import type { ParsedTree, TreeNode, VersionDiff } from "./types";
+import { buildReducer, initialBuild, ASC_BUDGET, type Tag } from "./lib/buildState";
+import { buildPoints, classAtStart, ownsAscendancy, validateBuild } from "./lib/buildRules";
+import { DATASET } from "./lib/dataset";
+import { ASCENDANCY_BACKGROUNDS } from "./lib/backgrounds";
+import { addAscendancyPreviews } from "./lib/ascendancyPreviews";
+import type { ParsedTree, TreeNode } from "./types";
 import TreeCanvas, { type FocusTarget } from "./components/TreeCanvas";
 import SearchPanel from "./components/SearchPanel";
 import ClassPanel from "./components/ClassPanel";
-import VersionPanel from "./components/VersionPanel";
 import BuildPanel from "./components/BuildPanel";
 import BuildsPanel from "./components/BuildsPanel";
 import Controls from "./components/Controls";
 import HoverLayer, { type HoverHandle } from "./components/HoverLayer";
 import { deserializeBuild, type BuildStateInfo } from "./lib/buildSerializer";
 
-type Version = "0.5" | "0.4";
-
 export default function App() {
   const cameraRef = useRef(new Camera());
   const hoverRef = useRef<HoverHandle>(null);
-  const trees = useRef<Record<Version, ParsedTree> | null>(null);
-  const prog = useRef<Record<string, { l: number; t: number }>>({});
+  const treeRef = useRef<ParsedTree | null>(null);
   const nonce = useRef(0);
 
   // load-time state (set once)
   const [ready, setReady] = useState(false);
   const [atlases, setAtlases] = useState<AtlasSet | null>(null);
-  const [diff, setDiff] = useState<VersionDiff | null>(null);
-  const [newAscIds, setNewAscIds] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // view state
-  const [version, setVersionState] = useState<Version>("0.5");
-  const [diffOn, setDiffOn] = useState(false);
   const [query, setQuery] = useState("");
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
@@ -48,11 +46,16 @@ export default function App() {
   const [build, dispatch] = useReducer(buildReducer, initialBuild);
   const { selectedClass, selectedAsc, mode, alloc, ascAlloc, baseBudget } = build;
 
-  const pendingBuild = useRef<{ version: Version; build: BuildStateInfo } | null>(null);
+  const pendingBuild = useRef<BuildStateInfo | null>(null);
 
-  const loadBuild = useCallback((v: Version, buildState: BuildStateInfo) => {
-    setVersionState(v);
-    dispatch({ type: "loadBuild", build: buildState });
+  const loadBuild = useCallback((buildState: BuildStateInfo): string | null => {
+    const t = treeRef.current;
+    const error = !t ? "Tree data is not ready." :
+      buildState.dataRevision !== t.revision || buildState.version !== t.version ? "Build data revision does not match the loaded tree." : validateBuild(t, buildState);
+    setBuildError(error);
+    if (error || !t) return error;
+    dispatch({ type: "loadBuild", build: buildState, tree: t });
+    return null;
   }, []);
 
   // Sync hash changes or initial hash
@@ -62,13 +65,13 @@ export default function App() {
       if (hash.startsWith("#build=") || hash.startsWith("#build-")) {
         const code = hash.replace("#build=", "").replace("#build-", "");
         const deserialized = deserializeBuild(code);
-        if (deserialized) {
+        if (deserialized.ok) {
           if (ready) {
-            loadBuild(deserialized.version, deserialized.build);
+            loadBuild(deserialized.build);
           } else {
-            pendingBuild.current = deserialized;
+            pendingBuild.current = deserialized.build;
           }
-        }
+        } else { pendingBuild.current = null; setBuildError(deserialized.error); }
       }
     };
 
@@ -80,50 +83,39 @@ export default function App() {
   // Load build once trees are ready
   useEffect(() => {
     if (ready && pendingBuild.current) {
-      loadBuild(pendingBuild.current.version, pendingBuild.current.build);
+      loadBuild(pendingBuild.current);
       pendingBuild.current = null;
     }
   }, [ready, loadBuild]);
 
   // ---- initial load ----
   useEffect(() => {
-    const report = (k: string) => (l: number, t: number) => {
-      prog.current[k] = { l, t };
-      const vals = Object.values(prog.current);
-      const tot = vals.reduce((s, v) => s + v.t, 0);
-      const ld = vals.reduce((s, v) => s + v.l, 0);
-      if (tot > 0) setProgress(Math.min(0.99, ld / tot));
-    };
+    let active = true;
+    setLoadError(null);
+    setProgress(0);
     (async () => {
-      const [atl, t04, t05] = await Promise.all([
+      const [atl, official] = await Promise.all([
         loadAtlases(),
-        loadTree("0.4", report("d04")),
-        loadTree("0.5", report("d05")),
+        loadTree((l, t) => { if (active && t > 0) setProgress(Math.min(0.99, l / t)); }),
       ]);
+      const loaded = addAscendancyPreviews(official);
+      validateTreeAssets(loaded, atl);
+      if (!active) return;
       setProgress(1);
-      trees.current = { "0.4": t04, "0.5": t05 };
+      treeRef.current = loaded;
       setAtlases(atl);
-      setDiff(computeDiff(t04, t05));
-      const ns = new Set<string>();
-      t05.classes.forEach((c, i) => {
-        c.ascendancies.forEach((a) => {
-          if (!a || !a.name) return;
-          const oc = t04.classes[i]?.ascendancies.find((x) => x && x.id === a.id);
-          if (!oc || !oc.name || oc.name.startsWith("[DNT")) ns.add(a.id);
-        });
-      });
-      setNewAscIds(ns);
       setReady(true);
-    })();
-  }, []);
+    })().catch((error) => { if (active) setLoadError(error instanceof Error ? error.message : "Unable to load tree data."); });
+    return () => { active = false; };
+  }, [loadAttempt]);
 
-  const tree = trees.current ? trees.current[version] : null;
+  const tree = treeRef.current;
 
   // ---- search ----
   const { results, hits } = useMemo(() => {
     if (!tree || query.trim().length < 1)
       return { results: [] as TreeNode[], hits: new Set<string>() };
-    const q = query.toLowerCase();
+    const q = query.trim().toLowerCase();
     const out: TreeNode[] = [];
     for (const n of tree.nodeList) {
       if (!n.name || n.name.startsWith("[DNT")) continue;
@@ -144,33 +136,47 @@ export default function App() {
 
   const resetView = useCallback(() => {
     const cam = cameraRef.current;
-    const b = trees.current?.[version]?.bounds;
+    const b = treeRef.current?.bounds;
     if (!b) return;
     const fit = Math.min(cam.vw / (b.maxX - b.minX), cam.vh / (b.maxY - b.minY)) * 0.92;
     goTo((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, fit);
-  }, [version, goTo]);
+  }, [goTo]);
 
   const selectClass = useCallback(
     (idx: number | null) => {
-      dispatch({ type: "selectClass", idx });
-      const t = trees.current?.[version];
+      const t = treeRef.current;
+      if (!t) return;
+      setBuildError(null);
+      dispatch({ type: "selectClass", idx, tree: t });
       const start = idx != null && t ? t.classStart.get(idx) : null;
       if (start) goTo(start.x, start.y, 0.13);
       else resetView();
     },
-    [version, goTo, resetView]
+    [goTo, resetView]
   );
 
   const selectAsc = useCallback(
     (id: string | null) => {
-      dispatch({ type: "selectAsc", id });
-      const t = trees.current?.[version];
+      const t = treeRef.current;
+      if (!t) return;
+      setBuildError(null);
+      dispatch({ type: "selectAsc", id, tree: t });
       if (id && t) {
         const start = t.ascStart.get(id);
-        if (start) goTo(start.x, start.y, 0.4);
+        if (start?.preview) {
+          const definition = t.classes[selectedClass ?? -1]?.ascendancies.find((a) => a.id === id);
+          const picture = ASCENDANCY_BACKGROUNDS.find((p) => p.frame === definition?.backgroundFrame);
+          if (picture) {
+            const cam = cameraRef.current;
+            const width = cam.vw > 900 ? Math.max(240, cam.vw - 660) : cam.vw;
+            goTo(picture.x, picture.y, Math.min(width * 0.85 / picture.size, cam.vh * 0.75 / picture.size));
+            setShowLeft(false);
+            setShowRight(false);
+          }
+        } else if (start) goTo(start.x, start.y, 0.4);
       }
     },
-    [version, goTo]
+    [goTo, selectedClass]
   );
 
   const pickSearch = useCallback(
@@ -181,11 +187,21 @@ export default function App() {
     [goTo]
   );
 
-  const setVersion = useCallback((v: Version) => setVersionState(v), []);
-  const toggleDiff = useCallback((b: boolean) => {
-    setDiffOn(b);
-    if (b) setVersionState("0.5"); // diff is expressed relative to 0.4 → view 0.5
-  }, []);
+  const viewArtwork = useCallback((className: string) => {
+    const pictures = ASCENDANCY_BACKGROUNDS.filter((p) => p.className === className);
+    if (!pictures.length) return;
+    const minX = Math.min(...pictures.map((p) => p.x - p.size / 2));
+    const maxX = Math.max(...pictures.map((p) => p.x + p.size / 2));
+    const minY = Math.min(...pictures.map((p) => p.y - p.size / 2));
+    const maxY = Math.max(...pictures.map((p) => p.y + p.size / 2));
+    const cam = cameraRef.current;
+    // Reserve room for the desktop sidebars; collapse mobile panels for this preview.
+    const availableWidth = cam.vw > 900 ? Math.max(240, cam.vw - 660) : cam.vw;
+    const zoom = Math.min(availableWidth * 0.9 / (maxX - minX), cam.vh * 0.65 / (maxY - minY));
+    setShowLeft(false);
+    setShowRight(false);
+    goTo((minX + maxX) / 2, (minY + maxY) / 2, zoom);
+  }, [goTo]);
 
   // click a node: allocate, or switch ascendancy / focus when not allocatable
   const handleNodeClick = useCallback(
@@ -194,33 +210,40 @@ export default function App() {
         setFocusKey(null);
         return;
       }
-      const t = trees.current?.[version];
+      const t = treeRef.current;
       if (!t) return;
+      setBuildError(null);
 
       // Handle clicking a class start node directly to select/switch class
       if (node.classStartIndex && node.classStartIndex.length > 0) {
-        const classIdx = node.classStartIndex[0];
-        if (selectedClass !== classIdx) {
+        const classIdx = classAtStart(t, node, selectedClass);
+        if (classIdx !== null && selectedClass !== classIdx) {
           selectClass(classIdx);
-          return;
         }
+        return;
       }
 
       if (node.ascendancyId && selectedAsc !== node.ascendancyId) {
-        selectAsc(node.ascendancyId);
+        if (ownsAscendancy(t, selectedClass, node.ascendancyId)) selectAsc(node.ascendancyId);
+        else setBuildError("Select this ascendancy's class first.");
         return;
       }
+      // Reveal nodes are descriptive previews; clicking highlights them without
+      // attempting to spend points or repeatedly displaying allocation errors.
+      if (node.preview) { setFocusKey(node.key); return; }
       if (!node.ascendancyId && selectedClass == null) {
         setFocusKey(node.key);
         return;
       }
       dispatch({ type: "clickNode", node, tree: t, isRightClick });
     },
-    [version, selectedClass, selectedAsc, selectAsc, selectClass]
+    [selectedClass, selectedAsc, selectAsc, selectClass]
   );
 
   const setMode = useCallback((m: Tag) => dispatch({ type: "setMode", mode: m }), []);
-  const setBaseBudget = useCallback((n: number) => dispatch({ type: "setBudget", n }), []);
+  const setBaseBudget = useCallback((n: number) => {
+    if (treeRef.current) dispatch({ type: "setBudget", n, tree: treeRef.current });
+  }, []);
   const clearBuild = useCallback(() => dispatch({ type: "clear" }), []);
 
   // hover routes straight to HoverLayer — no App re-render per mousemove
@@ -233,7 +256,7 @@ export default function App() {
       if (e.key === "Escape") {
         setQuery("");
         setFocusKey(null);
-        dispatch({ type: "selectClass", idx: null });
+        if (treeRef.current) dispatch({ type: "selectClass", idx: null, tree: treeRef.current });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -266,24 +289,7 @@ export default function App() {
   // Ascendancies render in place at the tree's edge (no centre relocation).
   const ascOffset = null;
 
-  const bonus = useMemo(() => {
-    if (!tree) return 0;
-    let b = 0;
-    const add = (k: string) => {
-      const gp = tree.nodes.get(k)?.grantedPassivePoints;
-      if (gp) b += gp;
-    };
-    alloc.forEach((_t, k) => add(k));
-    ascAlloc.forEach(add);
-    return b;
-  }, [tree, alloc, ascAlloc]);
-
-  const setCounts = useMemo(() => {
-    let a = 0;
-    let b = 0;
-    alloc.forEach((t) => (t === 1 ? a++ : t === 2 ? b++ : 0));
-    return [a, b] as const;
-  }, [alloc]);
+  const points = useMemo(() => tree ? buildPoints(tree, build) : null, [tree, build]);
 
   const ascPrefixForClass =
     selectedClass != null && tree ? tree.classes[selectedClass].name : null;
@@ -291,19 +297,21 @@ export default function App() {
     selectedClass != null && tree ? tree.classOverrides.get(selectedClass) ?? null : null;
   const className = selectedClass != null && tree ? tree.classes[selectedClass].name : undefined;
 
-  if (!ready || !tree || !atlases) {
+  if (!ready || !tree || !atlases || !points) {
     return (
       <div className="app">
         <div className="loader">
-          <div className="loader__ring" />
-          <div className="loader__brand">Atlas of Souls</div>
+          {!loadError && <div className="loader__ring" />}
+          <div className="loader__brand">PoE 2 Skill Tree</div>
+          <div className="loader__label">"Conquerors of Wraeclast"</div>
           <div className="loader__label">
-            {progress >= 1 ? "Awakening the tree…" : "Drawing the passive tree"}
+            {loadError ?? (progress >= 1 ? "Awakening the tree…" : "Drawing the passive tree")}
           </div>
           <div className="loader__bar">
             <div className="loader__fill" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
           <div className="loader__pct">{Math.round(progress * 100)}%</div>
+          {loadError && <button onClick={() => setLoadAttempt((n) => n + 1)}>Retry loading</button>}
         </div>
       </div>
     );
@@ -315,8 +323,6 @@ export default function App() {
         tree={tree}
         atlases={atlases}
         camera={cameraRef.current}
-        diff={diff}
-        diffOn={diffOn}
         searchHits={hits}
         focusKey={focusKey}
         selectedClass={selectedClass}
@@ -329,6 +335,7 @@ export default function App() {
         alloc={alloc}
         ascAlloc={ascAlloc}
         mode={mode}
+        build={build}
         focusTarget={focusTarget}
         onHover={onHover}
         onPick={handleNodeClick}
@@ -339,39 +346,37 @@ export default function App() {
         setQuery={setQuery}
         results={results}
         total={results.length}
-        diff={diff}
-        diffOn={diffOn}
         onPick={pickSearch}
       />
 
       <div className="right-sidebar">
-        <VersionPanel
-          version={version}
-          setVersion={setVersion}
-          diffOn={diffOn}
-          setDiffOn={toggleDiff}
-          diff={diff}
-        />
+        <div className="panel dataset-info">
+          <div className="panel__title">PoE 2 Skill Tree</div>
+          <div>"Conquerors of Wraeclast"</div>
+          <div>Tree data · {DATASET.gameVersion}</div>
+          <div>{DATASET.status}</div>
+        </div>
         <BuildsPanel
-          version={version}
-          setVersion={setVersion}
           build={build}
-          classes={tree.classes}
+          tree={tree}
           onLoadBuild={loadBuild}
         />
       </div>
 
       <BuildPanel
         hasClass={selectedClass != null}
-        mainUsed={alloc.size}
-        budget={baseBudget + bonus}
-        bonus={bonus}
-        ascUsed={ascAlloc.size}
+        mainUsed={points.main}
+        budget={points.budget}
+        baseBudget={baseBudget}
+        bonus={points.bonus}
+        sharedUsed={points.shared}
+        sharedBudget={points.sharedBudget}
+        ascUsed={points.asc}
         ascBudget={ASC_BUDGET}
         mode={mode}
-        set1={setCounts[0]}
-        set2={setCounts[1]}
-        swapMax={SWAP_MAX}
+        set1={points.set1}
+        set2={points.set2}
+        swapMax={points.weaponBudget}
         setMode={setMode}
         setBaseBudget={setBaseBudget}
         onClear={clearBuild}
@@ -381,9 +386,9 @@ export default function App() {
         classes={tree.classes}
         selectedClass={selectedClass}
         selectedAsc={selectedAsc}
-        newAscIds={newAscIds}
         onSelectClass={selectClass}
         onSelectAsc={selectAsc}
+        onViewArtwork={viewArtwork}
       />
 
       <Controls camera={cameraRef.current} onReset={resetView} />
@@ -398,18 +403,20 @@ export default function App() {
       <button
         className="edge-toggle right"
         onClick={() => setShowRight((v) => !v)}
-        aria-label="Toggle version panel"
+        aria-label="Toggle build manager"
       >
         {showRight ? "›" : "‹"}
       </button>
 
       <HoverLayer
         ref={hoverRef}
-        diff={diff}
-        diffOn={diffOn}
         overrides={activeOverrides}
         className={className}
       />
+      {(buildError || build.error) && <div className="build-message" role="alert">
+        {buildError || build.error}
+        {buildError && <button onClick={() => setBuildError(null)} aria-label="Dismiss message">×</button>}
+      </div>}
     </div>
   );
 }

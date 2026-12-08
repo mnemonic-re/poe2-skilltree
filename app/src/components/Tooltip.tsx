@@ -1,41 +1,36 @@
-import type { TreeNode, DiffEntry, NodeOverride } from "../types";
+import type { TreeNode, NodeOverride } from "../types";
 import { cleanStat, KIND_LABEL } from "../lib/text";
-import { DIFF_COLORS } from "../lib/diff";
 
 interface Props {
   node: TreeNode;
   x: number;
   y: number;
-  diff: DiffEntry | undefined;
-  diffOn: boolean;
   override?: NodeOverride;
   className?: string;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
 }
 
-const DIFF_LABEL: Record<string, string> = {
-  added: "New in 0.5",
-  removed: "Removed in 0.5",
-  stats: "Reworked in 0.5",
-  renamed: "Renamed in 0.5",
-};
-
-export default function Tooltip({ node, x, y, diff, diffOn, override, className }: Props) {
-  const left = Math.min(x + 20, window.innerWidth - 360);
-  const top = Math.min(y + 20, window.innerHeight - 280);
+export default function Tooltip({ node, x, y, override, className, onPointerEnter, onPointerLeave }: Props) {
+  const detailed = !!(node.skills?.length || node.definitions?.length);
+  const width = Math.min(detailed ? 440 : 340, window.innerWidth - 32);
+  const left = Math.max(16, Math.min(x + 20, window.innerWidth - width - 16));
+  const top = detailed ? 16 : Math.max(16, Math.min(y + 20, window.innerHeight - 280));
   const kindClass =
     node.kind === "keystone" ? "k-keystone" : node.kind.includes("otable") ? "k-notable" : "";
-  const showDiff = diffOn && diff && diff.status !== "removed";
 
   // When a class is selected, some shared start nodes show a class-specific variant.
   const name = override?.name || node.name || "Unnamed";
   const stats = override?.stats ?? node.stats;
 
   return (
-    <div className={`tooltip ${kindClass}`} style={{ left, top }}>
+    <div className={`tooltip ${kindClass}${detailed ? " tooltip--detailed" : ""}`} style={{ left, top, width, maxHeight: window.innerHeight - top - 16 }}
+      onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
       <div className="tooltip__name">{name}</div>
       <div className="tooltip__kind">
         {KIND_LABEL[node.kind]}
-        {override ? ` · ${className} variant` : node.ascendancyId ? ` · ${node.ascendancyId}` : ""}
+        {override ? ` · ${className} variant` : node.ascendancyId ? ` · ${node.ascendancyName ?? node.ascendancyId}` : ""}
+        {node.preview && " · Reveal preview"}
       </div>
       {stats.map((s, i) =>
         cleanStat(s)
@@ -55,38 +50,25 @@ export default function Tooltip({ node, x, y, diff, diffOn, override, className 
         <div className="tooltip__flavour">{node.flavourText.join(" ")}</div>
       )}
 
-      {showDiff && (
-        <div className="tooltip__diff">
-          <span
-            className="tooltip__diff-tag"
-            style={{
-              background: DIFF_COLORS[diff!.status] + "22",
-              color: DIFF_COLORS[diff!.status],
-              border: `1px solid ${DIFF_COLORS[diff!.status]}55`,
-            }}
-          >
-            {DIFF_LABEL[diff!.status]}
-          </span>
-          {diff!.status === "renamed" && (
-            <div className="tooltip__old">{diff!.oldName}</div>
-          )}
-          {diff!.status === "stats" && diff!.oldStats && (
-            <>
-              {diff!.oldStats.map((s, i) => (
-                <div className="tooltip__old" key={i}>
-                  {cleanStat(s)}
-                </div>
-              ))}
-              <div style={{ height: 6 }} />
-              {diff!.newStats!.map((s, i) => (
-                <div className="tooltip__new" key={i}>
-                  {cleanStat(s)}
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-      )}
+      {node.skills?.map((skill) => <section className="tooltip__skill" key={skill.name}>
+        <h3>{skill.name}</h3>
+        <div className="tooltip__kind">{skill.category} · {skill.tags.join(", ")}</div>
+        <div className="tooltip__snapshot">Values shown in the supplied level 18 reveal</div>
+        {skill.properties.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
+        {skill.requirements.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
+        <p className="tooltip__description">{skill.description}</p>
+        {skill.stats.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
+        <h4>Additional effects from quality</h4>
+        {skill.quality.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
+      </section>)}
+      {node.definitions?.map((definition) => <section className="tooltip__skill" key={definition.name}>
+        <h3>{definition.name}</h3>
+        {definition.text.map((line) => <p className="tooltip__description" key={line}>{line}</p>)}
+      </section>)}
+
+      {(node.isFree || node.isMultipleChoiceOption) && <div className="tooltip__stat">No additional point cost</div>}
+      {node.isMultipleChoice && <div className="tooltip__stat">Choose one connected option.</div>}
+      {node.unlockConstraint && <div className="tooltip__stat">Requires its linked prerequisite passives.</div>}
     </div>
   );
 }

@@ -1,33 +1,29 @@
 import { useState, useEffect, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { serializeBuild, deserializeBuild, type BuildStateInfo } from "../lib/buildSerializer";
-import type { Tag } from "../lib/buildState";
+import type { BuildState } from "../lib/buildState";
+import type { ParsedTree } from "../types";
+import { buildPoints, validateBuild } from "../lib/buildRules";
+import { DATASET } from "../lib/dataset";
 
 interface SavedBuild {
   id: string;
   name: string;
-  version: "0.4" | "0.5";
+  version: string;
   stateString: string;
   className: string;
   points: number;
 }
 
 interface Props {
-  version: "0.4" | "0.5";
-  setVersion: (v: "0.4" | "0.5") => void;
-  build: {
-    selectedClass: number | null;
-    selectedAsc: string | null;
-    mode: Tag;
-    alloc: Map<string, Tag>;
-    ascAlloc: Set<string>;
-    baseBudget: number;
-  };
-  classes: Array<{ name: string }>;
-  onLoadBuild: (v: "0.4" | "0.5", build: BuildStateInfo) => void;
+  build: BuildState;
+  tree: ParsedTree;
+  onLoadBuild: (build: BuildStateInfo) => string | null;
 }
 
-function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props) {
+function BuildsPanel({ build, tree, onLoadBuild }: Props) {
+  const version = DATASET.gameVersion;
+  const classes = tree.classes;
   const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>([]);
   const [buildName, setBuildName] = useState("");
   const [importCode, setImportCode] = useState("");
@@ -39,10 +35,17 @@ function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props
     try {
       const stored = localStorage.getItem("poe2_saved_builds");
       if (stored) {
-        setSavedBuilds(JSON.parse(stored));
+        const parsed: unknown = JSON.parse(stored);
+        if (!Array.isArray(parsed) || !parsed.every((b) => b && typeof b === "object" &&
+            typeof b.id === "string" && typeof b.name === "string" && typeof b.version === "string" &&
+            typeof b.stateString === "string" && typeof b.className === "string" && Number.isFinite(b.points))) {
+          throw new Error("Invalid saved-build list.");
+        }
+        setSavedBuilds(parsed);
       }
     } catch (e) {
       console.error("Failed to load saved builds from localStorage", e);
+      setImportError("Saved builds could not be read. The original storage has not been changed.");
     }
   }, []);
 
@@ -53,6 +56,7 @@ function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props
       setSavedBuilds(builds);
     } catch (e) {
       console.error("Failed to save builds to localStorage", e);
+      setImportError("Unable to save builds in this browser.");
     }
   };
 
@@ -62,11 +66,15 @@ function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props
       ? classes[build.selectedClass].name
       : "No Class";
 
-  const totalPoints = build.alloc.size + build.ascAlloc.size;
+  const points = buildPoints(tree, build);
+  const totalPoints = points.main + points.asc;
 
   const handleSaveBuild = () => {
+    const error = validateBuild(tree, build);
+    if (error) { setImportError(error); return; }
+    setImportError("");
     const name = buildName.trim() || `Build ${activeClassName} (${version})`;
-    const stateString = serializeBuild(version, build);
+    const stateString = serializeBuild(build);
     
     const newBuild: SavedBuild = {
       id: Date.now().toString(),
@@ -104,19 +112,20 @@ function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props
 
   const handleLoadBuild = (saved: SavedBuild) => {
     const deserialized = deserializeBuild(saved.stateString);
-    if (deserialized) {
-      onLoadBuild(deserialized.version, deserialized.build);
-    }
+    setImportError(deserialized.ok ? onLoadBuild(deserialized.build) ?? "" : deserialized.error);
   };
 
   const handleCopyShare = () => {
-    const code = serializeBuild(version, build);
+    const error = validateBuild(tree, build);
+    if (error) { setImportError(error); return; }
+    const code = serializeBuild(build);
     if (!code) return;
     const url = `${window.location.origin}${window.location.pathname}#build=${code}`;
+    if (!navigator.clipboard) { setImportError("Clipboard sharing is unavailable in this browser."); return; }
     navigator.clipboard.writeText(url).then(() => {
       setShareFeedback(true);
       setTimeout(() => setShareFeedback(false), 2000);
-    });
+    }).catch(() => setImportError("Unable to copy the build link. Check browser clipboard permissions."));
   };
 
   const handleImport = () => {
@@ -137,12 +146,10 @@ function BuildsPanel({ version, setVersion, build, classes, onLoadBuild }: Props
     }
 
     const deserialized = deserializeBuild(codeToImport);
-    if (deserialized) {
-      onLoadBuild(deserialized.version, deserialized.build);
-      setImportCode("");
-    } else {
-      setImportError("Invalid build link or code.");
-    }
+    if (!deserialized.ok) { setImportError(deserialized.error); return; }
+    const error = onLoadBuild(deserialized.build);
+    setImportError(error ?? "");
+    if (!error) setImportCode("");
   };
 
   return (

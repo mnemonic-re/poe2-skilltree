@@ -45,7 +45,8 @@ export function pathFrom(
     }
     for (const nb of adj.get(cur) ?? []) {
       if (parent.has(nb)) continue;
-      if (nb !== target && !canTraverse(nb)) continue;
+      // The target must obey the same rules as every intermediate node.
+      if (!canTraverse(nb)) continue;
       parent.set(nb, cur);
       q.push(nb);
     }

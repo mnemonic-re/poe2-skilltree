@@ -1,0 +1,98 @@
+{
+  "id": "preview:Shadow:Assassin",
+  "name": "Assassin",
+  "className": "Shadow",
+  "backgroundFrame": "classShadow:Class1",
+  "iconAtlas": "assassin-reveal",
+  "source": "User-provided assassing.png reveal screenshot",
+  "reference": { "x": 1417, "y": 424, "size": 921.6 },
+  "nodes": [
+    { "id": "start", "name": "Assassin", "kind": "ascStart", "x": 2313, "y": 673, "stats": [] },
+    { "id": "upper-left", "name": "Unrevealed notable", "kind": "ascNotable", "x": 1751, "y": 482, "icon": "upper-left", "stats": ["This notable's name and effects are not shown in the supplied reveal."] },
+    { "id": "upper-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 1957, "y": 448, "icon": "upper-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "upper-right", "name": "Unrevealed notable", "kind": "ascNotable", "x": 2060, "y": 482, "icon": "upper-right", "stats": ["This notable's name and effects are not shown in the supplied reveal."] },
+    { "id": "upper-right-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2178, "y": 528, "icon": "upper-right-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "centre-left", "name": "Unrevealed notable", "kind": "ascNotable", "x": 1932, "y": 591, "icon": "centre-left", "stats": ["This notable's name and effects are not shown in the supplied reveal."] },
+    { "id": "centre-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2208, "y": 606, "icon": "centre-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "middle-left", "name": "Unrevealed notable", "kind": "ascNotable", "x": 1993, "y": 757, "icon": "middle-left", "stats": ["This notable's name and effects are not shown in the supplied reveal."] },
+    { "id": "middle-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2139, "y": 712, "icon": "middle-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "socket-left", "name": "Empty socket", "kind": "ascNormal", "x": 1966, "y": 808, "icon": "socket-left", "previewSocket": true, "stats": ["Empty socket shown in the reveal. Its type and effects are not specified."] },
+    { "id": "socket-right", "name": "Empty socket", "kind": "ascNormal", "x": 2020, "y": 808, "icon": "socket-right", "previewSocket": true, "stats": ["Empty socket shown in the reveal. Its type and effects are not specified."] },
+    { "id": "lower-right-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2269, "y": 862, "icon": "lower-right-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "lower-right", "name": "Unrevealed notable", "kind": "ascNotable", "x": 2215, "y": 1009, "icon": "lower-right", "stats": ["This notable's name and effects are not shown in the supplied reveal."] },
+    { "id": "dark-fortune-right-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2098, "y": 1128, "icon": "dark-fortune-right-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    { "id": "first-blood-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2170, "y": 803, "icon": "first-blood-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    {
+      "id": "first-blood", "name": "First Blood", "kind": "ascNotable", "x": 2068, "y": 925, "icon": "first-blood",
+      "stats": ["Grants Skill: Bloodstalker"],
+      "flavourText": ["Prospero makes his choice. Their blood must be spilled.", "Who am I to deny his wish?"],
+      "skills": [{
+        "name": "Bloodstalker", "category": "Spell", "tags": ["Attack", "Trigger", "Projectile", "AoE", "Duration"],
+        "properties": ["Level: 18", "Cost: 80 Mana", "Cooldown Time: 9.00s", "Cast Time: 0.60s"],
+        "requirements": ["Requires: Level 78", "Requires: Any Martial Weapon, Unarmed"],
+        "description": "Single out your prey and close in for the kill, entering Stealth and creating a Shade. A random nearby enemy is chosen as your Prey, and all other nearby enemies are Deathtouched, reducing their detection range. Killing your Prey heals you and Triggers a bloodsoaked dagger that Chains between Deathtouched enemies. This Skill can be used while using other Skills to interrupt them.",
+        "stats": [
+          "Shades have 1433 maximum Life", "Deathtouch radius is 10 metres", "10% increased movement speed while in Stealth",
+          "Your Prey is singled out for 8 second duration", "Recover 15% of maximum Life when your Prey is slain",
+          "Killing an enemy resets this Skill's Cooldown if it has no uses available and you are not in Stealth"
+        ],
+        "quality": ["0(0-20)% increased Cooldown Recovery Rate"]
+      }]
+    },
+    { "id": "marked-for-death-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2198, "y": 868, "icon": "marked-for-death-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    {
+      "id": "marked-for-death", "name": "Marked for Death", "kind": "ascNotable", "x": 2114, "y": 1017, "icon": "marked-for-death",
+      "stats": ["Grants Skill: Assassin's Mark"],
+      "flavourText": ["The mark is a brand upon your very soul.", "Once marked, there is no hope for escape."],
+      "skills": [{
+        "name": "Assassin's Mark", "category": "Mark", "tags": ["Duration"],
+        "properties": ["Level: 18", "Cost: 59 Mana", "Cooldown Time: 1.00s", "Use Time: 0.50s"],
+        "requirements": ["Requires: Level 78"],
+        "description": "Mark a target, making them more susceptible to being Immobilised. Immobilising the target Activates the Mark, inflicting potent Critical Weakness and Consuming the Mark.",
+        "stats": [
+          "Limit 1 Marked target", "Hits against Marked target cause 34% increased Immobilisation buildup",
+          "Marked target is Frozen, Electrocuted, Stunned or Pinned when Hit while Primed for the corresponding Debuff",
+          "Inflict 10 Critical Weakness with 42% increased Magnitude on the target when Activated", "Mark duration is 4 seconds"
+        ],
+        "quality": ["Hits against Marked target cause +0(0-20)% increased Immobilisation buildup"]
+      }]
+    },
+    { "id": "dark-fortune-path", "name": "Unrevealed passive", "kind": "ascNormal", "x": 2023, "y": 1084, "icon": "dark-fortune-path", "stats": ["This passive's name and modifiers are not shown in the supplied reveal."] },
+    {
+      "id": "dark-fortune", "name": "Dark Fortune", "kind": "ascNotable", "x": 1999, "y": 1216, "icon": "dark-fortune",
+      "stats": ["Regenerate 3 Darkness per second", "Darkness Remnants you create also grant 5 Shadowcloak"],
+      "flavourText": ["Prospero, lend me your power,", "and I will fill your Underworld with souls."],
+      "definitions": [
+        { "name": "Darkness", "text": [
+          "Ambushing Attacks expend all of your Darkness to deal 2% more damage per Darkness expended. By default you have 30 maximum Darkness, and Darkness only decays if you do not gain any for a long time.",
+          "Darkness and Rage fight for control of your emotions. Gaining Darkness while you have Rage will cause you to lose Rage if there isn't space for both, and vice versa."
+        ] },
+        { "name": "Shadowcloak", "text": [
+          "Shadowcloak is a stacking Buff with infinite duration.",
+          "Each stack of Shadowcloak causes you to take -1 Pre-mitigation Physical Damage from Hits. You lose stacks equal to the amount of damage that was Mitigated."
+        ] }
+      ]
+    }
+  ],
+  "edges": [
+    ["start", "upper-right-path"], ["upper-right-path", "upper-right"],
+    ["start", "centre-path"], ["centre-path", "centre-left"], ["centre-left", "upper-path"], ["upper-path", "upper-left"],
+    ["start", "middle-path"], ["middle-path", "middle-left"],
+    ["start", "lower-right-path"], ["lower-right-path", "lower-right"],
+    ["lower-right", "dark-fortune-right-path"], ["dark-fortune-right-path", "dark-fortune"],
+    ["start", "first-blood-path"], ["first-blood-path", "first-blood"],
+    ["start", "marked-for-death-path"], ["marked-for-death-path", "marked-for-death"],
+    ["first-blood", "dark-fortune-path"], ["dark-fortune-path", "dark-fortune"]
+  ],
+  "curves": {
+    "start|upper-right-path": { "x": 2292, "y": 542 },
+    "upper-right-path|upper-right": { "x": 2103, "y": 526 },
+    "start|centre-path": { "x": 2273, "y": 620 },
+    "centre-path|centre-left": { "x": 2078, "y": 556 },
+    "upper-path|upper-left": { "x": 1842, "y": 444 },
+    "start|middle-path": { "x": 2236, "y": 722 },
+    "middle-path|middle-left": { "x": 2055, "y": 710 },
+    "first-blood|dark-fortune-path": { "x": 2065, "y": 1010 },
+    "lower-right-path|lower-right": { "x": 2238, "y": 940 }
+  }
+}

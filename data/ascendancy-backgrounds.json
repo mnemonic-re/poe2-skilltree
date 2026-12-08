@@ -1,0 +1,26 @@
+[
+  {
+    "className": "Shadow",
+    "atlas": "background-shadow",
+    "frame": "classShadow:Class1",
+    "x": 6500,
+    "y": 15000,
+    "size": 3000
+  },
+  {
+    "className": "Shadow",
+    "atlas": "background-shadow",
+    "frame": "classShadow:Class2",
+    "x": 10500,
+    "y": 15000,
+    "size": 3000
+  },
+  {
+    "className": "Witch",
+    "atlas": "background-witch",
+    "frame": "classWitch:AbyssalLich",
+    "x": 8750,
+    "y": -18150,
+    "size": 3000
+  }
+]

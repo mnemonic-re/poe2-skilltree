@@ -5,6 +5,9 @@ interface Props {
   hasClass: boolean;
   mainUsed: number;
   budget: number;
+  baseBudget: number;
+  sharedUsed: number;
+  sharedBudget: number;
   bonus: number;
   ascUsed: number;
   ascBudget: number;
@@ -21,6 +24,9 @@ function BuildPanel({
   hasClass,
   mainUsed,
   budget,
+  baseBudget,
+  sharedUsed,
+  sharedBudget,
   bonus,
   ascUsed,
   ascBudget,
@@ -42,13 +48,17 @@ function BuildPanel({
           <input
             className="build__budget"
             type="number"
-            value={budget - bonus}
+            value={baseBudget}
             min={0}
+            max={1000}
             onChange={(e) => setBaseBudget(Math.max(0, parseInt(e.target.value || "0", 10)))}
             title="Base passive points (campaign + levels). Editable."
           />
           {bonus > 0 && <span className="build__bonus">+{bonus}</span>}
         </span>
+        {sharedBudget !== budget && <span className="build__sets" title="Shared points plus the larger weapon set count toward the total budget.">
+          Shared {sharedUsed}/{sharedBudget}
+        </span>}
       </div>
 
       <div className="build__sep" />

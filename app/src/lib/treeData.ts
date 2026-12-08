@@ -8,6 +8,7 @@ import type {
   NodeOverride,
   SkillOverride,
 } from "../types";
+import { DATASET } from "./dataset";
 
 const ARC_TOL = 0.14; // radius mismatch tolerance for treating an edge as an arc
 
@@ -26,13 +27,14 @@ export function classifyKind(n: RawNode): NodeKind {
 
 export type ProgressFn = (loaded: number, total: number) => void;
 
-async function fetchJsonWithProgress<T>(url: string, onProgress?: ProgressFn): Promise<T> {
-  const res = await fetch(url);
+async function fetchTextWithProgress(url: string, onProgress?: ProgressFn): Promise<string> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`Unable to load tree data (HTTP ${res.status}).`);
   const total = Number(res.headers.get("content-length") || 0);
   if (!res.body || !total) {
     const text = await res.text();
     onProgress?.(text.length, text.length);
-    return JSON.parse(text) as T;
+    return text;
   }
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -50,14 +52,32 @@ async function fetchJsonWithProgress<T>(url: string, onProgress?: ProgressFn): P
     all.set(c, pos);
     pos += c.length;
   }
-  return JSON.parse(new TextDecoder().decode(all)) as T;
+  return new TextDecoder().decode(all);
 }
 
-export async function loadTree(version: string, onProgress?: ProgressFn): Promise<ParsedTree> {
-  const raw = await fetchJsonWithProgress<RawData>(
-    `${import.meta.env.BASE_URL}data/data-${version}.json`,
+/** Load the single canonical export and reject mismatched/cached revisions. */
+export async function loadTree(onProgress?: ProgressFn): Promise<ParsedTree> {
+  const text = await fetchTextWithProgress(
+    `${import.meta.env.BASE_URL}data/${DATASET.file}`,
     onProgress
   );
+  const raw = JSON.parse(text);
+  // Hash JSON content consistently across platforms, independent of file encoding layout.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(raw)));
+  const hash = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  if (hash !== DATASET.sha256 || DATASET.revision !== `poe2-${DATASET.gameVersion}-${hash.slice(0, 12)}`) {
+    throw new Error("Tree data does not match its declared revision. Refresh or update the data manifest.");
+  }
+  return parseTree(raw);
+}
+
+/** Parse and validate references before exposing the graph to allocation or rendering. */
+export function parseTree(raw: RawData): ParsedTree {
+  if (!raw || !raw.nodes || !Array.isArray(raw.classes) || !Array.isArray(raw.edges) ||
+      ![raw.min_x, raw.min_y, raw.max_x, raw.max_y].every(Number.isFinite) ||
+      raw.max_x <= raw.min_x || raw.max_y <= raw.min_y) {
+    throw new Error("Invalid passive-tree export structure or bounds.");
+  }
 
   const nodes = new Map<string, TreeNode>();
   const nodeList: TreeNode[] = [];
@@ -65,7 +85,8 @@ export async function loadTree(version: string, onProgress?: ProgressFn): Promis
   const ascStart = new Map<string, TreeNode>();
 
   for (const [key, n] of Object.entries(raw.nodes)) {
-    if (typeof n.x !== "number" || typeof n.y !== "number") continue; // skip "root"
+    if (key === "root") continue; // export-only synthetic root, never allocatable
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) throw new Error(`Node ${key} has no valid position.`);
     const tn: TreeNode = {
       key,
       id: n.id,
@@ -78,9 +99,16 @@ export async function loadTree(version: string, onProgress?: ProgressFn): Promis
       flavourText: n.flavourText ?? [],
       group: n.group,
       orbit: n.orbit ?? 0,
-      x: n.x,
-      y: n.y,
+      x: n.x!,
+      y: n.y!,
       grantedPassivePoints: n.grantedPassivePoints,
+      passivePointsGranted: n.passivePointsGranted,
+      weaponPassivePointsGranted: n.weaponPassivePointsGranted,
+      isFree: n.isFree,
+      isMultipleChoice: n.isMultipleChoice,
+      isMultipleChoiceOption: n.isMultipleChoiceOption,
+      multipleChoiceParent: n.multipleChoiceParent == null ? undefined : String(n.multipleChoiceParent),
+      unlockConstraint: n.unlockConstraint,
     };
     nodes.set(key, tn);
     nodeList.push(tn);
@@ -99,7 +127,11 @@ export async function loadTree(version: string, onProgress?: ProgressFn): Promis
     const toKey = String(e.to);
     const a = nodes.get(fromKey);
     const b = nodes.get(toKey);
-    if (!a || !b) continue;
+    if (fromKey === "root" || toKey === "root") {
+      if (!raw.nodes[fromKey] || !raw.nodes[toKey]) throw new Error("Invalid synthetic-root connection.");
+      continue;
+    }
+    if (!a || !b) throw new Error(`Connection references a missing node: ${fromKey} → ${toKey}.`);
     const sig = fromKey < toKey ? `${fromKey}-${toKey}` : `${toKey}-${fromKey}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
@@ -143,6 +175,14 @@ export async function loadTree(version: string, onProgress?: ProgressFn): Promis
     addAdj(e.fromKey, e.toKey);
     addAdj(e.toKey, e.fromKey);
   }
+  for (const [key, n] of Object.entries(raw.nodes)) {
+    if (key === "root") continue;
+    for (const target of [...(n.in ?? []), ...(n.out ?? [])]) {
+      if (target !== "root" && !adjacency.get(key)?.includes(String(target))) {
+        throw new Error(`Missing exported connection: ${key} → ${target}.`);
+      }
+    }
+  }
 
   // Per-class start-node overrides (e.g. Huntress/Witch/Druid reshape some
   // shared start nodes). overridePairs maps node id -> skillOverrides id.
@@ -152,21 +192,45 @@ export async function loadTree(version: string, onProgress?: ProgressFn): Promis
     if (!c.overridePairs) return;
     const m = new Map<string, NodeOverride>();
     for (const [nodeId, ovId] of Object.entries(c.overridePairs)) {
+      // This pinned GGG export contains two stale Druid override keys. Exceptions
+      // are explicit metadata, so new missing references still fail replacement checks.
+      const stale = DATASET.exportExceptions.staleOverrides as Record<string, string[]>;
+      if (!nodes.has(nodeId) && stale[String(i)]?.includes(nodeId)) continue;
       const ov = skillOverrides[String(ovId)];
       const pick: SkillOverride | undefined = Array.isArray(ov)
         ? ov.find((e) => (e.id ?? "").toLowerCase().startsWith(c.name.toLowerCase())) ?? ov[0]
         : ov;
-      if (pick) m.set(String(nodeId), { name: pick.name, stats: pick.stats ?? [], icon: pick.icon });
+      if (!nodes.has(nodeId) || !pick) throw new Error(`Invalid class override for ${c.name}: ${nodeId}.`);
+      m.set(String(nodeId), { name: pick.name, stats: pick.stats ?? [], icon: pick.icon });
     }
     if (m.size) classOverrides.set(i, m);
   });
 
+  for (const n of nodeList) {
+    if (n.isMultipleChoiceOption && (!n.multipleChoiceParent || !nodes.get(n.multipleChoiceParent)?.isMultipleChoice)) {
+      throw new Error(`Missing choice parent for ${n.name}.`);
+    }
+    const constraint = n.unlockConstraint;
+    if (constraint && (Object.keys(constraint).some((k) => k !== "nodes" && k !== "ascendancy") ||
+        (constraint.nodes && (!Array.isArray(constraint.nodes) || constraint.nodes.some((k) => !nodes.has(String(k))))) ||
+        (constraint.ascendancy && !ascStart.has(constraint.ascendancy)))) {
+      throw new Error(`Unsupported or invalid unlock requirement for ${n.name}.`);
+    }
+  }
+  // Keep class indices stable for existing saves; filter only their selectable ascendancies.
+  const classes = raw.classes.map((c, i) => {
+    if (!c || typeof c.name !== "string" || !Array.isArray(c.ascendancies) || !classStart.has(i)) {
+      throw new Error(`Missing class metadata or start for class ${i}.`);
+    }
+    return { ...c, ascendancies: c.ascendancies.filter((a) => a && a.name && !a.name.startsWith("[DNT") && ascStart.has(a.id)) };
+  });
   return {
-    version,
+    version: DATASET.gameVersion,
+    revision: DATASET.revision,
     nodes,
     nodeList,
     edges,
-    classes: raw.classes,
+    classes,
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
     classStart,
     ascStart,

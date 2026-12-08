@@ -1,8 +1,9 @@
-import { reach, pathFrom, prunedSet } from "./allocation";
+import { pathFrom } from "./allocation";
+import { budgetError, isClassAvailable, nodeRestriction, ownsAscendancy, pruneBuild, validateBuild } from "./buildRules";
+import { DATASET } from "./dataset";
 import type { ParsedTree, TreeNode } from "../types";
 
-export const ASC_BUDGET = 8;
-export const SWAP_MAX = 25; // max swap passives PER weapon set (Set I and Set II each)
+export const ASC_BUDGET = DATASET.ascendancyBudget;
 
 // Weapon-set tag on an allocated main-tree node: 0 = shared (gold),
 // 1 = Set I (red), 2 = Set II (green).
@@ -11,185 +12,114 @@ export type Tag = 0 | 1 | 2;
 export interface BuildState {
   selectedClass: number | null;
   selectedAsc: string | null;
-  mode: Tag; // brush: which layer new allocations belong to
-  alloc: Map<string, Tag>; // main-tree allocations -> weapon tag
+  mode: Tag;
+  alloc: Map<string, Tag>;
   ascAlloc: Set<string>;
   baseBudget: number;
+  error: string | null;
 }
 
 export const initialBuild: BuildState = {
-  selectedClass: null,
-  selectedAsc: null,
-  mode: 0,
-  alloc: new Map(),
-  ascAlloc: new Set(),
-  baseBudget: 123,
+  selectedClass: null, selectedAsc: null, mode: 0,
+  alloc: new Map(), ascAlloc: new Set(), baseBudget: DATASET.passiveBudget, error: null,
 };
 
 export type BuildAction =
-  | { type: "selectClass"; idx: number | null }
-  | { type: "selectAsc"; id: string | null }
+  | { type: "selectClass"; idx: number | null; tree: ParsedTree }
+  | { type: "selectAsc"; id: string | null; tree: ParsedTree }
   | { type: "clickNode"; node: TreeNode; tree: ParsedTree; isRightClick?: boolean }
   | { type: "setMode"; mode: Tag }
-  | { type: "setBudget"; n: number }
+  | { type: "setBudget"; n: number; tree: ParsedTree }
   | { type: "clear" }
-  | { type: "loadBuild"; build: { selectedClass: number | null; selectedAsc: string | null; mode: Tag; alloc: Map<string, Tag>; ascAlloc: Set<string>; baseBudget: number } };
+  | { type: "loadBuild"; build: Omit<BuildState, "error">; tree: ParsedTree };
 
-const tagCount = (alloc: Map<string, Tag>, tag: Tag) => {
-  let n = 0;
-  alloc.forEach((t) => t === tag && n++);
-  return n;
-};
-
-/**
- * Layer-aware connectivity: a node is kept only if it still connects to start
- * within its layer — shared through shared, Set I through shared+Set I, Set II
- * through shared+Set II (so the two sets never route through each other).
- */
-function supported(adj: Map<string, string[]>, alloc: Map<string, Tag>, start: string): Map<string, Tag> {
-  const tag = (k: string) => alloc.get(k);
-  const shared = reach(adj, start, (k) => tag(k) === 0);
-  const set1 = reach(adj, start, (k) => shared.has(k) || tag(k) === 1);
-  const set2 = reach(adj, start, (k) => shared.has(k) || tag(k) === 2);
-  const out = new Map<string, Tag>();
-  for (const [k, t] of alloc) {
-    if (t === 0 ? shared.has(k) : t === 1 ? set1.has(k) : set2.has(k)) out.set(k, t);
-  }
-  return out;
-}
-
-/**
- * The path that clicking `node` would newly allocate, with the tag it'd get.
- * Returns null when the click wouldn't allocate (already allocated, no class,
- * unreachable, or would exceed a cap). Used for the hover preview and reused
- * by the reducer to stay consistent.
- */
-export function previewAllocation(
-  tree: ParsedTree,
-  st: Pick<BuildState, "selectedClass" | "selectedAsc" | "mode" | "alloc" | "ascAlloc">,
-  node: TreeNode
-): { keys: string[]; tag: Tag } | null {
-  const adj = tree.adjacency;
-
+/** Shared proposal for hover and click; no allocation may bypass the final validator. */
+function allocationProposal(tree: ParsedTree, s: BuildState, node: TreeNode): { keys: string[]; tag: Tag; error: string | null } {
+  const tag = node.ascendancyId ? 0 : s.mode;
+  const reject = (error: string) => ({ keys: [], tag, error });
+  const restriction = nodeRestriction(tree, s, node, tag);
+  // Choice parents may be part of the path, so check the option again after constructing it.
+  if (restriction && !node.isMultipleChoiceOption) return reject(restriction);
+  let sources: Set<string>;
   if (node.ascendancyId) {
-    if (st.selectedAsc !== node.ascendancyId) return null;
     const start = tree.ascStart.get(node.ascendancyId);
-    if (!start || node.key === start.key || st.ascAlloc.has(node.key)) return null;
-    const sources = new Set<string>([start.key, ...st.ascAlloc]);
-    const path = pathFrom(adj, sources, node.key, (k) => tree.nodes.get(k)?.ascendancyId === node.ascendancyId);
-    if (!path || st.ascAlloc.size + path.length > ASC_BUDGET) return null;
-    return { keys: path, tag: 0 };
+    if (!start || !ownsAscendancy(tree, s.selectedClass, node.ascendancyId) || s.selectedAsc !== node.ascendancyId) return reject("Choose an ascendancy belonging to your class.");
+    if (start.key === node.key || s.ascAlloc.has(node.key)) return reject("This node is already allocated.");
+    sources = new Set([start.key, ...s.ascAlloc]);
+  } else {
+    const start = s.selectedClass === null ? null : tree.classStart.get(s.selectedClass);
+    if (!start) return reject("Select a class first.");
+    if (node.classStartIndex?.length || s.alloc.has(node.key)) return reject("This node is already allocated or is a class start.");
+    sources = new Set([start.key, ...s.ascAlloc]);
+    for (const [key, layer] of s.alloc) if (layer === 0 || layer === tag) sources.add(key);
   }
-
-  const sk = st.selectedClass != null ? tree.classStart.get(st.selectedClass)?.key ?? null : null;
-  if (!sk || node.key === sk || st.alloc.has(node.key)) return null;
-  const m = st.mode;
-  const sources = new Set<string>([sk]);
-  st.alloc.forEach((t, k) => {
-    if (t === 0 || t === m) sources.add(k);
+  const path = pathFrom(tree.adjacency, sources, node.key, (key) => {
+    const n = tree.nodes.get(key);
+    if (!n) return false;
+    if (node.ascendancyId) {
+      return n.ascendancyId === node.ascendancyId &&
+        // An option is a leaf choice, never a bridge used to bypass its paid parent.
+        (!n.isMultipleChoiceOption || key === node.key) &&
+        (!n.unlockConstraint || !nodeRestriction(tree, s, n, tag));
+    }
+    const layer = s.alloc.get(key);
+    return !n.ascendancyId && !n.classStartIndex?.length && (layer === undefined || layer === 0 || layer === tag) && !nodeRestriction(tree, s, n, tag);
   });
-  const canTraverse = (k: string) => {
-    const t = st.alloc.get(k);
-    if (t === undefined) return !tree.nodes.get(k)?.ascendancyId;
-    return t === 0 || t === m;
-  };
-  const path = pathFrom(adj, sources, node.key, canTraverse);
-  if (!path) return null;
-  if (m !== 0 && tagCount(st.alloc, m) + path.length > SWAP_MAX) return null;
-  return { keys: path, tag: m };
+  if (!path) return reject("No eligible path reaches this node. Check its prerequisites.");
+  const next = { ...s, alloc: new Map(s.alloc), ascAlloc: new Set(s.ascAlloc) };
+  for (const key of path) node.ascendancyId ? next.ascAlloc.add(key) : next.alloc.set(key, tag);
+  return { keys: path, tag, error: validateBuild(tree, next) };
 }
 
+/** Preview is invalidated on every build change as well as hover changes. */
+export function previewAllocation(tree: ParsedTree, s: BuildState, node: TreeNode): { keys: string[]; tag: Tag } | null {
+  const proposal = allocationProposal(tree, s, node);
+  return proposal.error ? null : proposal;
+}
+
+/** Reducer guards every entry point, including programmatic selections and imports. */
 export function buildReducer(s: BuildState, a: BuildAction): BuildState {
+  const fail = (error: string): BuildState => ({ ...s, error });
   switch (a.type) {
     case "selectClass":
-      return { ...s, selectedClass: a.idx, selectedAsc: null, mode: 0, alloc: new Map(), ascAlloc: new Set() };
-    case "selectAsc":
-      return { ...s, selectedAsc: a.id, ascAlloc: new Set() };
-    case "setMode":
-      return { ...s, mode: a.mode };
-    case "setBudget":
-      return { ...s, baseBudget: a.n };
-    case "clear":
-      return { ...s, alloc: new Map(), ascAlloc: new Set() };
-    case "clickNode": {
-      const { node, tree, isRightClick } = a;
-      const adj = tree.adjacency;
-
-      // Ascendancy node → single-layer allocation within selected ascendancy.
-      if (node.ascendancyId) {
-        const ascId = node.ascendancyId;
-        if (s.selectedAsc !== ascId) return { ...s, selectedAsc: ascId, ascAlloc: new Set() };
-        const start = tree.ascStart.get(ascId);
-        if (!start || node.key === start.key) return s;
-        const cur = s.ascAlloc;
-
-        if (isRightClick) {
-          if (!cur.has(node.key)) return s;
-          const next = new Set(cur);
-          next.delete(node.key);
-          return { ...s, ascAlloc: prunedSet(adj, next, start.key) };
-        }
-
-        if (cur.has(node.key)) {
-          const next = new Set(cur);
-          next.delete(node.key);
-          return { ...s, ascAlloc: prunedSet(adj, next, start.key) };
-        }
-        const sources = new Set<string>([start.key, ...cur]);
-        const path = pathFrom(adj, sources, node.key, (k) => tree.nodes.get(k)?.ascendancyId === ascId);
-        if (!path || cur.size + path.length > ASC_BUDGET) return s;
-        const next = new Set(cur);
-        path.forEach((k) => next.add(k));
-        return { ...s, ascAlloc: next };
-      }
-
-      // Main-tree node.
-      const sk = s.selectedClass != null ? tree.classStart.get(s.selectedClass)?.key ?? null : null;
-      if (!sk || node.key === sk) return s;
-
-      if (isRightClick) {
-        if (!s.alloc.has(node.key)) return s;
-        const next = new Map(s.alloc);
-        next.delete(node.key);
-        return { ...s, alloc: supported(adj, next, sk) };
-      }
-
-      if (s.alloc.has(node.key)) {
-        const next = new Map(s.alloc);
-        next.delete(node.key);
-        return { ...s, alloc: supported(adj, next, sk) };
-      }
-
-      const m = s.mode;
-      // frontier you may extend from: start + shared, plus same-set nodes
-      const sources = new Set<string>([sk]);
-      s.alloc.forEach((t, k) => {
-        if (t === 0 || t === m) sources.add(k);
-      });
-      // traversal: unallocated main nodes, shared connectors, and same-set nodes
-      const canTraverse = (k: string) => {
-        const t = s.alloc.get(k);
-        if (t === undefined) return !tree.nodes.get(k)?.ascendancyId;
-        return t === 0 || t === m;
-      };
-      const path = pathFrom(adj, sources, node.key, canTraverse);
-      if (!path) return s;
-      if (m !== 0 && tagCount(s.alloc, m) + path.length > SWAP_MAX) return s;
-      const next = new Map(s.alloc);
-      path.forEach((k) => next.set(k, m));
-      return { ...s, alloc: next };
+      if (a.idx !== null && !isClassAvailable(a.tree, a.idx)) return fail("This class is not available in the current dataset.");
+      if (a.idx === s.selectedClass) return { ...s, error: null };
+      return { ...initialBuild, baseBudget: s.baseBudget, selectedClass: a.idx, alloc: new Map(), ascAlloc: new Set() };
+    case "selectAsc": {
+      if (a.id && !ownsAscendancy(a.tree, s.selectedClass, a.id)) return fail("Choose an ascendancy belonging to your class.");
+      if (a.id === s.selectedAsc) return { ...s, error: null };
+      const next = pruneBuild(a.tree, { ...s, selectedAsc: a.id, ascAlloc: new Set() });
+      const error = budgetError(a.tree, next);
+      return error ? fail(error) : { ...s, ...next, error: null };
     }
-    case "loadBuild":
-      return {
-        ...s,
-        selectedClass: a.build.selectedClass,
-        selectedAsc: a.build.selectedAsc,
-        mode: a.build.mode,
-        alloc: new Map(a.build.alloc),
-        ascAlloc: new Set(a.build.ascAlloc),
-        baseBudget: a.build.baseBudget,
-      };
-    default:
-      return s;
+    case "setMode": return [0, 1, 2].includes(a.mode) ? { ...s, mode: a.mode, error: null } : s;
+    case "setBudget": {
+      const next = { ...s, baseBudget: a.n };
+      const error = validateBuild(a.tree, next);
+      return error ? fail(error) : { ...next, error: null };
+    }
+    case "clear": return { ...s, alloc: new Map(), ascAlloc: new Set(), error: null };
+    case "clickNode": {
+      const { node, tree } = a;
+      const inAsc = !!node.ascendancyId;
+      const current = inAsc ? s.ascAlloc.has(node.key) : s.alloc.has(node.key);
+      if (current) {
+        const next = { ...s, alloc: new Map(s.alloc), ascAlloc: new Set(s.ascAlloc) };
+        inAsc ? next.ascAlloc.delete(node.key) : next.alloc.delete(node.key);
+        const pruned = pruneBuild(tree, next);
+        const error = budgetError(tree, pruned);
+        return error ? fail(error) : { ...s, ...pruned, error: null };
+      }
+      if (a.isRightClick) return s;
+      const proposal = allocationProposal(tree, s, node);
+      if (proposal.error) return fail(proposal.error);
+      const next = { ...s, alloc: new Map(s.alloc), ascAlloc: new Set(s.ascAlloc), error: null };
+      for (const key of proposal.keys) inAsc ? next.ascAlloc.add(key) : next.alloc.set(key, proposal.tag);
+      return next;
+    }
+    case "loadBuild": {
+      const error = validateBuild(a.tree, a.build);
+      return error ? fail(error) : { ...a.build, alloc: new Map(a.build.alloc), ascAlloc: new Set(a.build.ascAlloc), error: null };
+    }
   }
 }

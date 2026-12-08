@@ -21,3 +21,6 @@ app/tsconfig.tsbuildinfo
 # Local env / OS files
 .DS_Store
 Thumbs.db
+
+# Local development diary and planning notes
+/dev/

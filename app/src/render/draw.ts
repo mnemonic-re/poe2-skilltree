@@ -1,7 +1,7 @@
 import type { Camera } from "../lib/camera";
 import type { AtlasSet } from "../lib/atlas";
-import type { ParsedTree, TreeNode, NodeKind, VersionDiff, NodeOverride } from "../types";
-import { DIFF_COLORS } from "../lib/diff";
+import type { ParsedTree, TreeNode, NodeKind, NodeOverride } from "../types";
+import { ASCENDANCY_BACKGROUNDS } from "../lib/backgrounds";
 
 const FRAME: Record<NodeKind, string | null> = {
   keystone: "frame:KeystoneFrameUnallocated",
@@ -73,8 +73,6 @@ function resolveIconKey(set: AtlasSet, n: TreeNode): string | null {
 
 export interface RenderOpts {
   dpr: number;
-  diff: VersionDiff | null;
-  diffOn: boolean;
   searchHits: Set<string>;
   focusKey: string | null;
   hoverKey: string | null;
@@ -123,13 +121,13 @@ export function renderTree(
   const inView = (x: number, y: number) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
   const dimAsc = !!opts.selectedAsc;
-  const ascPrefix = opts.ascPrefixForClass;
+  const classAscendancies = opts.selectedClass === null ? null : new Set(tree.classes[opts.selectedClass]?.ascendancies.map((a) => a.id));
   const alphaFor = (n: TreeNode): number => {
     if (dimAsc) {
       if (n.ascendancyId === opts.selectedAsc) return 1;
       return n.ascendancyId ? 0.08 : 0.22;
     }
-    if (ascPrefix && n.ascendancyId && !n.ascendancyId.startsWith(ascPrefix)) return 0.12;
+    if (classAscendancies && n.ascendancyId && !classAscendancies.has(n.ascendancyId)) return 0.12;
     return 1;
   };
 
@@ -139,10 +137,21 @@ export function renderTree(
   const ax = (n: TreeNode) => (off && n.ascendancyId === selAsc ? n.x + off.dx : n.x);
   const ay = (n: TreeNode) => (off && n.ascendancyId === selAsc ? n.y + off.dy : n.y);
 
+  // Artwork is a world-space layer beneath all connections and skill sprites.
+  // Test the whole rectangle rather than just its centre when zoomed into a picture.
+  for (const p of ASCENDANCY_BACKGROUNDS) {
+    const half = p.size / 2;
+    if (p.x + half < vx0 || p.x - half > vx1 || p.y + half < vy0 || p.y - half > vy1) continue;
+    const selectedName = opts.selectedClass === null ? null : tree.classes[opts.selectedClass]?.name;
+    const alpha = selectedName && selectedName !== p.className ? 0.15 : 1;
+    set.backgrounds[p.atlas].drawCentered(ctx, p.frame, p.x, p.y, p.size, alpha);
+  }
+
   // ---- connections: one Path2D per alpha bucket, stroked once ----------
   const hasAlloc = opts.allocated.size > 0;
   const hasPreview = opts.previewKeys.size > 0;
   const edgeBuckets = new Map<number, Path2D>();
+  const revealEdges = new Map<number, Path2D>();
   const allocPaths: [Path2D, Path2D, Path2D] = [new Path2D(), new Path2D(), new Path2D()];
   const previewPath = new Path2D();
   const previewNodePath = new Path2D();
@@ -154,9 +163,13 @@ export function renderTree(
     ty: number,
     arc: (typeof tree.edges)[number]["arc"],
     odx: number,
-    ody: number
+    ody: number,
+    curve?: (typeof tree.edges)[number]["curve"]
   ) => {
-    if (arc) {
+    if (curve) {
+      p.moveTo(fx, fy);
+      p.quadraticCurveTo(curve.cx + odx, curve.cy + ody, tx, ty);
+    } else if (arc) {
       const cx = arc.cx + odx;
       const cy = arc.cy + ody;
       p.moveTo(cx + arc.r * Math.cos(arc.a0), cy + arc.r * Math.sin(arc.a0));
@@ -176,6 +189,15 @@ export function renderTree(
     const tx = e.tx + odx;
     const ty = e.ty + ody;
     if (!inView(fx, fy) && !inView(tx, ty)) continue;
+    const revealA = tree.nodes.get(e.fromKey)!;
+    const revealB = tree.nodes.get(e.toKey)!;
+    if (revealA.preview && revealB.preview) {
+      const alpha = Math.min(alphaFor(revealA), alphaFor(revealB));
+      let path = revealEdges.get(alpha);
+      if (!path) revealEdges.set(alpha, (path = new Path2D()));
+      addSeg(path, fx, fy, tx, ty, e.arc, odx, ody, e.curve);
+      continue;
+    }
     if (hasAlloc && opts.allocated.has(e.fromKey) && opts.allocated.has(e.toKey)) {
       const t = opts.weaponTag.get(e.toKey) ?? opts.weaponTag.get(e.fromKey) ?? 0;
       addSeg(allocPaths[t], fx, fy, tx, ty, e.arc, odx, ody);
@@ -206,6 +228,18 @@ export function renderTree(
     ctx.stroke(path);
   }
   ctx.globalAlpha = 1;
+  // Reveal screenshots show bright gold connections. Keep that descriptive layer
+  // readable independently of allocation state, while respecting class dimming.
+  ctx.save();
+  ctx.strokeStyle = "#d8bd78";
+  ctx.lineWidth = cssPx(2);
+  ctx.shadowColor = "#b88637";
+  ctx.shadowBlur = 4;
+  for (const [alpha, path] of revealEdges) {
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.stroke(path);
+  }
+  ctx.restore();
   if (hasAlloc) {
     ctx.lineWidth = cssPx(3);
     ctx.strokeStyle = ALLOC_EDGE;
@@ -225,29 +259,10 @@ export function renderTree(
     ctx.restore();
   }
 
-  // ---- removed ghosts (diff overlay) — single batched path -------------
-  if (opts.diffOn && opts.diff && opts.diff.removed.length) {
-    const p = new Path2D();
-    for (const r of opts.diff.removed) {
-      const g = r.ghost!;
-      if (!inView(g.x, g.y)) continue;
-      const rad = DOT[g.kind].r;
-      p.moveTo(g.x + rad, g.y);
-      p.arc(g.x, g.y, rad, 0, Math.PI * 2);
-      p.moveTo(g.x - rad * 0.6, g.y - rad * 0.6);
-      p.lineTo(g.x + rad * 0.6, g.y + rad * 0.6);
-    }
-    ctx.strokeStyle = DIFF_COLORS.removed;
-    ctx.lineWidth = cssPx(2);
-    ctx.globalAlpha = 0.85;
-    ctx.stroke(p);
-    ctx.globalAlpha = 1;
-  }
-
   // ---- nodes -----------------------------------------------------------
   const lodCutoff = 7; // css px
   const dotBuckets = new Map<string, { color: string; alpha: number; path: Path2D }>();
-  const ringBuckets = new Map<string, Path2D>(); // diff/search rings by color
+  const ringBuckets = new Map<string, Path2D>(); // search and weapon-set rings by color
   type Single = { x: number; y: number; r: number };
   let focusRing: Single | null = null;
   let hoverRing: Single | null = null;
@@ -293,26 +308,26 @@ export function renderTree(
     } else {
       ctx.globalAlpha = al;
       const ov = opts.overrides?.get(n.key);
-      const ik =
-        ov?.icon && set.skills.has(`normalActive:${ov.icon}`)
-          ? `normalActive:${ov.icon}`
-          : resolveIconKey(set, n);
-      if (ik) set.skills.drawCentered(ctx, ik, px, py);
+      const ik = (ov?.icon ? ICON_PREFIX[n.kind].map((p) => `${p}:${ov.icon}`).find((key) => set.skills.has(key)) : null)
+        ?? resolveIconKey(set, n);
+      if (n.preview && n.iconAtlas && n.icon) {
+        // Use the supplied screenshot's exact icon pixels, clipped inside the normal
+        // round node frame; no unrelated or generated icon is substituted.
+        const size = n.previewSocket ? 140 : n.kind === "ascNotable" ? 100 : 74;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+        set.previews[n.iconAtlas].drawCentered(ctx, n.icon, px, py, size);
+        ctx.restore();
+      } else if (ik) set.skills.drawCentered(ctx, ik, px, py);
       const fk = allocated ? FRAME_ALLOCATED[n.kind] ?? frameKey : frameKey;
-      if (fk) set.frame.drawCentered(ctx, fk, px, py);
+      if (fk && !n.previewSocket) set.frame.drawCentered(ctx, fk, px, py);
       ctx.globalAlpha = 1;
     }
 
     // collect highlight rings (cheap; drawn batched below)
     const ringR = DOT[n.kind].r * 1.55;
-    const de = opts.diffOn && opts.diff ? opts.diff.byKey.get(n.key) : undefined;
-    if (de && de.status !== "removed") {
-      const c = DIFF_COLORS[de.status];
-      let p = ringBuckets.get(c);
-      if (!p) ringBuckets.set(c, (p = new Path2D()));
-      p.moveTo(px + ringR, py);
-      p.arc(px, py, ringR, 0, Math.PI * 2);
-    }
     if (opts.searchHits.has(n.key)) {
       const c = "#5fd6cd";
       let p = ringBuckets.get(c);

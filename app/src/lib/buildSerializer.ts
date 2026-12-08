@@ -1,112 +1,66 @@
-import type { Tag } from "./buildState";
+import type { BuildState, Tag } from "./buildState";
+import { DATASET } from "./dataset";
 
-export interface SerializedBuild {
-  v: "0.4" | "0.5";
-  c: number | null; // selectedClass
-  a: string | null; // selectedAsc
-  m: number;        // mode
-  b: number;        // baseBudget
-  al: string;       // "key:tag,key:tag,..." or empty
-  as: string;       // "key,key,..." or empty
+export interface BuildStateInfo extends Omit<BuildState, "error"> {
+  version: string;
+  dataRevision: string;
 }
 
-export interface BuildStateInfo {
-  version: "0.4" | "0.5";
-  selectedClass: number | null;
-  selectedAsc: string | null;
-  mode: Tag;
-  alloc: Map<string, Tag>;
-  ascAlloc: Set<string>;
-  baseBudget: number;
-}
+export type BuildDecode = { ok: true; build: BuildStateInfo } | { ok: false; error: string };
 
-// Convert build state to URL-safe Base64 string
-export function serializeBuild(
-  version: "0.4" | "0.5",
-  state: {
-    selectedClass: number | null;
-    selectedAsc: string | null;
-    mode: Tag;
-    alloc: Map<string, Tag>;
-    ascAlloc: Set<string>;
-    baseBudget: number;
-  }
-): string {
-  const allocParts: string[] = [];
-  state.alloc.forEach((tag, key) => {
-    allocParts.push(`${key}:${tag}`);
-  });
+/** Legacy links are pinned to the original export, never to whatever occupies the holder later. */
+const LEGACY_REVISION = "poe2-0.5-2acd71fef0c6";
 
-  const ascParts = Array.from(state.ascAlloc);
-
-  const obj: SerializedBuild = {
-    v: version,
-    c: state.selectedClass,
-    a: state.selectedAsc,
-    m: state.mode,
-    b: state.baseBudget,
-    al: allocParts.join(","),
-    as: ascParts.join(","),
+/** New saves include a format version and an independent data revision. */
+export function serializeBuild(state: Omit<BuildState, "error">): string {
+  const obj = {
+    f: 1, v: DATASET.gameVersion, r: DATASET.revision,
+    c: state.selectedClass, a: state.selectedAsc, m: state.mode, b: state.baseBudget,
+    al: [...state.alloc].map(([key, tag]) => `${key}:${tag}`).join(","),
+    as: [...state.ascAlloc].join(","),
   };
-
-  const json = JSON.stringify(obj);
-  // URL-safe base64 encoding
-  try {
-    const base64 = btoa(unescape(encodeURIComponent(json)));
-    return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  } catch (e) {
-    console.error("Failed to serialize build", e);
-    return "";
-  }
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// Parse build state from URL-safe Base64 string
-export function deserializeBuild(str: string): { version: "0.4" | "0.5"; build: BuildStateInfo } | null {
+/** Validate untrusted structures before constructing Maps or letting the UI read class indices. */
+export function deserializeBuild(input: string): BuildDecode {
+  const fail = (error: string): BuildDecode => ({ ok: false, error });
   try {
-    // Restore base64 padding and standard chars
-    let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
-    while (base64.length % 4) {
-      base64 += "=";
+    const str = input.trim().split(/#build=|#build-|\?build=/).pop()!;
+    if (!str || str.length > 100000 || !/^[A-Za-z0-9_+/-]+={0,2}$/.test(str)) return fail("Invalid build link or code.");
+    const base64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    const obj = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))));
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return fail("Invalid build data.");
+    if (obj.v === "0.4") return fail("0.4 builds have been retired and cannot be loaded. Your saved entry has been kept.");
+    if (obj.f !== undefined && obj.f !== 1) return fail("Unsupported build format.");
+    const legacy = obj.f === undefined && obj.r === undefined && obj.v === "0.5";
+    const revision = legacy ? LEGACY_REVISION : obj.r;
+    if (obj.v !== DATASET.gameVersion || revision !== DATASET.revision ||
+        (legacy && DATASET.legacyBuildRevision !== LEGACY_REVISION)) {
+      return fail("This build uses a different tree revision and cannot be loaded into the current data.");
     }
-    const json = decodeURIComponent(escape(atob(base64)));
-    const obj = JSON.parse(json) as SerializedBuild;
-
-    if (!obj || (obj.v !== "0.4" && obj.v !== "0.5")) {
-      return null;
+    if ((obj.c !== null && (!Number.isInteger(obj.c) || obj.c < 0)) ||
+        (obj.a !== null && typeof obj.a !== "string") || ![0, 1, 2].includes(obj.m) ||
+        !Number.isInteger(obj.b) || obj.b < 0 || obj.b > 1000 || typeof obj.al !== "string" || typeof obj.as !== "string") {
+      return fail("Build contains invalid class, mode, budget, or allocation fields.");
     }
-
-    const alloc = new Map<string, Tag>();
-    if (obj.al) {
-      obj.al.split(",").forEach((part) => {
-        const [key, tagStr] = part.split(":");
-        if (key) {
-          const tag = parseInt(tagStr || "0", 10) as Tag;
-          alloc.set(key, tag);
-        }
-      });
+    const alloc = new Map<string, Tag>(), ascAlloc = new Set<string>();
+    for (const part of obj.al ? obj.al.split(",") : []) {
+      if (!/^\d+:[012]$/.test(part)) return fail("Build contains an invalid passive allocation.");
+      const [key, tag] = part.split(":");
+      if (alloc.has(key)) return fail("Build contains duplicate passive allocations.");
+      alloc.set(key, Number(tag) as Tag);
     }
-
-    const ascAlloc = new Set<string>();
-    if (obj.as) {
-      obj.as.split(",").forEach((key) => {
-        if (key) ascAlloc.add(key);
-      });
+    for (const key of obj.as ? obj.as.split(",") : []) {
+      if (!/^\d+$/.test(key) || ascAlloc.has(key) || alloc.has(key)) return fail("Build contains invalid or duplicate ascendancy allocations.");
+      ascAlloc.add(key);
     }
-
-    return {
-      version: obj.v,
-      build: {
-        version: obj.v,
-        selectedClass: obj.c,
-        selectedAsc: obj.a,
-        mode: (obj.m ?? 0) as Tag,
-        alloc,
-        ascAlloc,
-        baseBudget: obj.b ?? 123,
-      },
-    };
-  } catch (e) {
-    console.error("Failed to deserialize build", e);
-    return null;
+    return { ok: true, build: {
+      version: obj.v, dataRevision: revision, selectedClass: obj.c, selectedAsc: obj.a,
+      mode: obj.m, baseBudget: obj.b, alloc, ascAlloc,
+    } };
+  } catch {
+    return fail("Invalid build link or code.");
   }
 }

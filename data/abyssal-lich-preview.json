@@ -1,0 +1,461 @@
+{
+  "id": "preview:Witch:AbyssalLich",
+  "name": "Abyssal Lich",
+  "className": "Witch",
+  "backgroundFrame": "classWitch:AbyssalLich",
+  "iconAtlas": "abyssal-lich-reveal",
+  "source": {
+    "file": "data-0.55.json",
+    "ascendancyId": "Witch3b",
+    "baseAscendancyId": "Witch3",
+    "overrideCount": 13
+  },
+  "reference": {
+    "x": 3853.69,
+    "y": -19097.2,
+    "size": 2800
+  },
+  "nodes": [
+    {
+      "id": "59",
+      "name": "Incessant Cacophony",
+      "kind": "ascNotable",
+      "x": 4242.59,
+      "y": -17325.2,
+      "icon": "59",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/LichApplyAdditionalCurses.png",
+      "stats": [
+        "[Curse|Curses] you inflict have infinite Duration",
+        "You can apply an additional [Curse]"
+      ]
+    },
+    {
+      "id": "2516",
+      "name": "Steward of Kulemak",
+      "kind": "ascNotable",
+      "x": 6071.33,
+      "y": -18384.9,
+      "icon": "2516",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichAbyssalApparition.png",
+      "stats": [
+        "Damaging [Spell|Spells] consume a [Charges|Power Charge] if able to trigger Abyssal Apparition",
+        "Grants Skill: <underline>{Abyssal Apparition}"
+      ]
+    },
+    {
+      "id": "2877",
+      "name": "Unwilling Offering",
+      "kind": "ascNotable",
+      "x": 3953.75,
+      "y": -17464,
+      "icon": "2877",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichBoneOffering.png",
+      "stats": [
+        "Your [Offering|Offerings] can target Enemies in [CullingStrike|Culling] range",
+        "Your [Offering|Offerings] affect you instead of your [Minion|Minions]",
+        "[Offering|Offerings] created by [CullingStrike|Culling] Enemies have 1% increased [BuffEffect|Effect] per [Power] of [CullingStrike|Culled] Enemy"
+      ]
+    },
+    {
+      "id": "2995",
+      "name": "Energy Shield if Consumed Power Charge",
+      "kind": "ascNormal",
+      "x": 5699.65,
+      "y": -18720.7,
+      "icon": "2995",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "30% increased maximum [EnergyShield|Energy Shield] if you've consumed a [Charges|Power Charge] [Recently|Recently]"
+      ]
+    },
+    {
+      "id": "8611",
+      "name": "Curse Area",
+      "kind": "ascNormal",
+      "x": 4194.04,
+      "y": -17880.1,
+      "icon": "8611",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "15% increased Area of Effect of [Curse|Curses]"
+      ]
+    },
+    {
+      "id": "17788",
+      "name": "Crystalline Phylactery",
+      "kind": "ascNotable",
+      "x": 5253.69,
+      "y": -18532.2,
+      "icon": "17788",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/MasteryBlank.png",
+      "stats": [
+        "Can Socket a [ItemRarity|non-Unique] [BasicJewel|Basic Jewel] into the Phylactery",
+        "100% increased Effect of bonuses gained from Socketed [Jewel]",
+        "50% more Mana Cost of Skills if you have no [EnergyShield|Energy Shield]"
+      ],
+      "previewSocket": true
+    },
+    {
+      "id": "20772",
+      "name": "Minion Duration",
+      "kind": "ascNormal",
+      "x": 3978.67,
+      "y": -18034.9,
+      "icon": "20772",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "15% increased Minion Duration"
+      ]
+    },
+    {
+      "id": "23352",
+      "name": "Rupture the Flesh",
+      "kind": "ascNotable",
+      "x": 4429.43,
+      "y": -18384.9,
+      "icon": "23352",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/LichCursedEnemiesExplodeChaos.png",
+      "stats": [
+        "[Curse|Cursed] Enemies Killed by you, or by [Allies] in your [Presence], have a 33% chance to Explode, dealing a quarter of their maximum Life as [Physical] Damage"
+      ]
+    },
+    {
+      "id": "23710",
+      "name": "Abyssal Lich",
+      "kind": "ascStart",
+      "x": 5253.69,
+      "y": -19013.2,
+      "stats": [],
+      "flavourText": [
+        "The Well of Souls is yours to command."
+      ]
+    },
+    {
+      "id": "26085",
+      "name": "Umbral Well",
+      "kind": "ascNotable",
+      "x": 4242.52,
+      "y": -18541.7,
+      "icon": "26085",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichBoneGraft.png",
+      "stats": [
+        "Skeletal [Minion|Minions] you would create instead grant you [LichSkeletalBuff|Umbral Souls] for each [Minion] you would have created"
+      ]
+    },
+    {
+      "id": "28431",
+      "name": "Eternal Life",
+      "kind": "ascNotable",
+      "x": 6553.64,
+      "y": -17464,
+      "icon": "28431",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/LichLifeCannotChangeWhileES.png",
+      "stats": [
+        "Your Life cannot change while you have [EnergyShield|Energy Shield]"
+      ]
+    },
+    {
+      "id": "33141",
+      "name": "Life",
+      "kind": "ascNormal",
+      "x": 5758.84,
+      "y": -18912.7,
+      "icon": "33141",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "3% increased maximum Life"
+      ]
+    },
+    {
+      "id": "33570",
+      "name": "Soulless Form",
+      "kind": "ascNotable",
+      "x": 6264.87,
+      "y": -18541.7,
+      "icon": "33570",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/LichManaRegenBasedOnMaxLife.png",
+      "stats": [
+        "10% of Damage taken bypasses [EnergyShield|Energy Shield]",
+        "No inherent Mana Regeneration",
+        "Regenerate Mana equal to 6% of maximum Life per second"
+      ]
+    },
+    {
+      "id": "36696",
+      "name": "Life",
+      "kind": "ascNormal",
+      "x": 6528.72,
+      "y": -18034.9,
+      "icon": "36696",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "3% increased maximum Life"
+      ]
+    },
+    {
+      "id": "39241",
+      "name": "Energy Shield",
+      "kind": "ascNormal",
+      "x": 4890.63,
+      "y": -18537.4,
+      "icon": "39241",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "20% increased maximum [EnergyShield|Energy Shield]"
+      ]
+    },
+    {
+      "id": "51142",
+      "name": "Minion Reservation Efficiency",
+      "kind": "ascNormal",
+      "x": 4748.55,
+      "y": -18912.7,
+      "icon": "51142",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "6% increased [Reservation] [Efficiency] of [Minion] Skills"
+      ]
+    },
+    {
+      "id": "58751",
+      "name": "Energy Shield",
+      "kind": "ascNormal",
+      "x": 5253.69,
+      "y": -18769.2,
+      "icon": "58751",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "20% increased maximum [EnergyShield|Energy Shield]"
+      ]
+    },
+    {
+      "id": "58932",
+      "name": "Eldritch Empowerment",
+      "kind": "ascNotable",
+      "x": 4542.44,
+      "y": -18072.1,
+      "icon": "58932",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/LichSpellCostESandMoreDMG.png",
+      "stats": [
+        "[Sacrifice|Sacrificing] [EnergyShield|Energy Shield] does not interrupt [ESRecharge|Recharge]",
+        "[Sacrifice] 5% of maximum [EnergyShield|Energy Shield] when you Cast a [Spell]\n[Spell|Spells] for which this [Sacrifice] was fully made deal 30% more Damage"
+      ]
+    },
+    {
+      "id": "62797",
+      "name": "Curse Area",
+      "kind": "ascNormal",
+      "x": 4806.54,
+      "y": -18720.7,
+      "icon": "62797",
+      "sourceIcon": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.png",
+      "stats": [
+        "15% increased Area of Effect of [Curse|Curses]"
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "62797",
+      "23352"
+    ],
+    [
+      "39241",
+      "58932"
+    ],
+    [
+      "23352",
+      "8611"
+    ],
+    [
+      "26085",
+      "20772"
+    ],
+    [
+      "33570",
+      "36696"
+    ],
+    [
+      "8611",
+      "59"
+    ],
+    [
+      "20772",
+      "2877"
+    ],
+    [
+      "51142",
+      "26085"
+    ],
+    [
+      "36696",
+      "28431"
+    ],
+    [
+      "33141",
+      "33570"
+    ],
+    [
+      "58751",
+      "17788"
+    ],
+    [
+      "23710",
+      "58751"
+    ],
+    [
+      "23710",
+      "2995"
+    ],
+    [
+      "23710",
+      "51142"
+    ],
+    [
+      "23710",
+      "39241"
+    ],
+    [
+      "23710",
+      "33141"
+    ],
+    [
+      "23710",
+      "62797"
+    ],
+    [
+      "2995",
+      "2516"
+    ]
+  ],
+  "arcs": {
+    "62797|23352": {
+      "cx": 4340.26,
+      "cy": -18864.6,
+      "r": 487.9797622852808,
+      "a0": 0.29933964228600857,
+      "a1": 1.3870070375050023,
+      "ccw": false
+    },
+    "39241|58932": {
+      "cx": 4402.64,
+      "cy": -18539.6,
+      "r": 487.99495909281666,
+      "a0": 0.004508258561487681,
+      "a1": 1.2802228549516124,
+      "ccw": false
+    },
+    "23352|8611": {
+      "cx": 3948.55,
+      "cy": -18301.8,
+      "r": 488.00736101005737,
+      "a0": -0.17111819260971195,
+      "a1": 1.0436099369888967,
+      "ccw": false
+    },
+    "26085|20772": {
+      "cx": 3759.67,
+      "cy": -18471,
+      "r": 487.99857837907734,
+      "a0": -0.14538913610132773,
+      "a1": 1.1054075172076956,
+      "ccw": false
+    },
+    "33570|36696": {
+      "cx": 6921.58,
+      "cy": -18561.5,
+      "r": 657.0084201134716,
+      "a0": 3.111451489903428,
+      "a1": 2.211752524522683,
+      "ccw": true
+    },
+    "8611|59": {
+      "cx": 3819.1,
+      "cy": -17567.7,
+      "r": 488.0304945390182,
+      "a0": -0.6946595699182,
+      "a1": 0.5200458631414663,
+      "ccw": false
+    },
+    "20772|2877": {
+      "cx": 3570.96,
+      "cy": -17766.7,
+      "r": 488.01504495251004,
+      "a0": -0.5818533116242051,
+      "a1": 0.6690893502636941,
+      "ccw": false
+    },
+    "51142|26085": {
+      "cx": 4274.52,
+      "cy": -19028.6,
+      "r": 487.9930848895292,
+      "a0": 0.2397948644689685,
+      "a1": 1.636423859670988,
+      "ccw": false
+    },
+    "36696|28431": {
+      "cx": 6936.43,
+      "cy": -17766.7,
+      "r": 488.01504495251004,
+      "a0": -2.5597393419655883,
+      "a1": -3.8106820038534877,
+      "ccw": true
+    },
+    "33141|33570": {
+      "cx": 6232.87,
+      "cy": -19028.6,
+      "r": 487.9930848895292,
+      "a0": 2.901797789120825,
+      "a1": 1.5051687939188054,
+      "ccw": true
+    },
+    "23710|2995": {
+      "cx": 5806.01,
+      "cy": -19369,
+      "r": 657.0015391153967,
+      "a0": 2.5693113878441993,
+      "a1": 1.7334075737168317,
+      "ccw": true
+    },
+    "23710|51142": {
+      "cx": 4920.26,
+      "cy": -19369.5,
+      "r": 487.9807935769594,
+      "a0": 0.8185439219951056,
+      "a1": 1.9303536563108543,
+      "ccw": false
+    },
+    "23710|39241": {
+      "cx": 4449.02,
+      "cy": -19250.8,
+      "r": 839.0158335216314,
+      "a0": 0.2871175329408083,
+      "a1": 1.0165076508707915,
+      "ccw": false
+    },
+    "23710|33141": {
+      "cx": 5624.18,
+      "cy": -19555.8,
+      "r": 657.021765316796,
+      "a0": 2.1698885727300374,
+      "a1": 1.3643865162789865,
+      "ccw": true
+    },
+    "23710|62797": {
+      "cx": 4806.56,
+      "cy": -19208.7,
+      "r": 488.001523460736,
+      "a0": 0.4121863310618432,
+      "a1": 1.5708373104014322,
+      "ccw": false
+    },
+    "2995|2516": {
+      "cx": 6166.27,
+      "cy": -18863.5,
+      "r": 487.9816230146382,
+      "a0": 2.8446124198172242,
+      "a1": 1.7666243260100454,
+      "ccw": true
+    }
+  }
+}

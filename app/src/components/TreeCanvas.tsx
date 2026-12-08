@@ -1,9 +1,9 @@
 import { memo, useEffect, useRef } from "react";
 import type { Camera } from "../lib/camera";
 import type { AtlasSet } from "../lib/atlas";
-import type { ParsedTree, TreeNode, VersionDiff, NodeOverride } from "../types";
+import type { ParsedTree, TreeNode, NodeOverride } from "../types";
 import { renderTree, pickNode, type RenderOpts } from "../render/draw";
-import { previewAllocation, type Tag } from "../lib/buildState";
+import { previewAllocation, type BuildState, type Tag } from "../lib/buildState";
 
 const EMPTY_KEYS: Set<string> = new Set();
 
@@ -18,8 +18,6 @@ interface Props {
   tree: ParsedTree;
   atlases: AtlasSet;
   camera: Camera;
-  diff: VersionDiff | null;
-  diffOn: boolean;
   searchHits: Set<string>;
   focusKey: string | null;
   selectedClass: number | null;
@@ -32,6 +30,7 @@ interface Props {
   alloc: Map<string, Tag>;
   ascAlloc: Set<string>;
   mode: Tag;
+  build: BuildState;
   focusTarget: FocusTarget | null;
   onHover: (node: TreeNode | null, clientX: number, clientY: number) => void;
   onPick: (node: TreeNode | null, isRightClick?: boolean) => void;
@@ -148,8 +147,6 @@ function TreeCanvas(props: Props) {
         const dpr = dprRef.current;
         const ro: RenderOpts = {
           dpr,
-          diff: p.diff,
-          diffOn: p.diffOn,
           searchHits: p.searchHits,
           focusKey: p.focusKey,
           hoverKey: hoverKey.current,
@@ -183,6 +180,14 @@ function TreeCanvas(props: Props) {
   const hoverKey = useRef<string | null>(null);
   const previewRef = useRef<{ keys: Set<string>; tag: Tag } | null>(null);
 
+  // Spending/refunding points or changing the brush must invalidate a stationary hover preview.
+  useEffect(() => {
+    const node = hoverKey.current ? props.tree.nodes.get(hoverKey.current) : null;
+    const preview = node ? previewAllocation(props.tree, props.build, node) : null;
+    previewRef.current = preview ? { keys: new Set(preview.keys), tag: preview.tag } : null;
+    props.camera.dirty = true;
+  }, [props.tree, props.build, props.camera]);
+
   // ---- input ----
   const onPointerDown = (e: React.PointerEvent) => {
     try {
@@ -204,7 +209,8 @@ function TreeCanvas(props: Props) {
   const onPointerMove = (e: React.PointerEvent) => {
     const cam = optsRef.current.camera;
     const prev = pointers.current.get(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Hover events are not active touch pointers and must not enter the pinch map.
+    if (prev) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.current.size === 2) {
       // pinch zoom
@@ -243,7 +249,7 @@ function TreeCanvas(props: Props) {
       const pv = hit
         ? previewAllocation(
             p.tree,
-            { selectedClass: p.selectedClass, selectedAsc: p.selectedAsc, mode: p.mode, alloc: p.alloc, ascAlloc: p.ascAlloc },
+            p.build,
             hit
           )
         : null;
