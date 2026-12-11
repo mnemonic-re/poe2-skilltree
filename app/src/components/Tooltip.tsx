@@ -19,8 +19,9 @@ export default function Tooltip({ node, x, y, override, className, choices = [],
   const chosen = choices.find((choice) => allocated?.has(choice.key));
   const skills = [...(node.skills ?? []), ...(chosen?.skills ?? [])];
   const width = Math.min(detailed ? 440 : 340, window.innerWidth - 32);
-  const left = Math.max(16, Math.min(x + 20, window.innerWidth - width - 16));
-  const top = detailed ? 16 : Math.max(16, Math.min(y + 20, window.innerHeight - 280));
+  const left = Math.max(16, Math.min(x + 12, window.innerWidth - width - 16));
+  const maxTop = Math.max(16, window.innerHeight - (detailed ? 420 : 280));
+  const top = Math.max(16, Math.min(y + 12, maxTop));
   const kindClass =
     node.kind === "keystone" ? "k-keystone" : node.kind.includes("otable") ? "k-notable" : "";
 
@@ -57,31 +58,57 @@ export default function Tooltip({ node, x, y, override, className, choices = [],
 
       {choices.length > 0 && <section className="tooltip__skill">
         <h3>Select one option</h3>
-        {choices.map((choice, index) => <button type="button" className={`tooltip__choice${allocated?.has(choice.key) ? " active" : ""}`}
-          key={choice.key} onClick={() => onChoose?.(choice)} aria-pressed={!!allocated?.has(choice.key)}>
-          {index + 1}. {choice.name}{allocated?.has(choice.key) ? " — selected" : ""}
-        </button>)}
-        {chosen && <>
-          {chosen.stats.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
-          {chosen.flavourText.length > 0 && <div className="tooltip__flavour">{chosen.flavourText.join(" ")}</div>}
-          {chosen.descriptionPending && <p className="tooltip__description">Skill description pending.</p>}
-        </>}
+        {choices.map((choice, index) => {
+          const isSelected = !!allocated?.has(choice.key);
+          return (
+            <button
+              type="button"
+              className={`tooltip__choice${isSelected ? " active" : ""}`}
+              key={choice.key}
+              onClick={() => onChoose?.(choice)}
+              aria-pressed={isSelected}
+            >
+              <div className="tooltip__choice-title">
+                {index + 1}. {choice.name}{isSelected ? " — selected" : ""}
+              </div>
+              {choice.stats.map((line, idx) => (
+                <div className="tooltip__stat" key={`${choice.key}-stat-${idx}`}>
+                  {cleanStat(line)}
+                </div>
+              ))}
+              {choice.skills?.map((sk) => (
+                <div className="tooltip__choice-skill" key={`${choice.key}-${sk.name}`}>
+                  {sk.description && <div className="tooltip__description">{cleanStat(sk.description)}</div>}
+                  {sk.stats.map((line, idx) => (
+                    <div className="tooltip__stat" key={`${choice.key}-${sk.name}-${idx}`}>
+                      {cleanStat(line)}
+                    </div>
+                  ))}
+                </div>
+              ))}
+              {choice.descriptionPending && <div className="tooltip__description">Skill description pending.</div>}
+            </button>
+          );
+        })}
+        {chosen && chosen.flavourText.length > 0 && (
+          <div className="tooltip__flavour">{chosen.flavourText.join(" ")}</div>
+        )}
       </section>}
 
       {skills.map((skill) => <section className="tooltip__skill" key={skill.name}>
         <h3>{skill.name}</h3>
         <div className="tooltip__kind">{skill.category} · {skill.tags.join(", ")}</div>
         <div className="tooltip__snapshot">Values transcribed from the supplied image</div>
-        {skill.properties.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
-        {skill.requirements.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
-        <p className="tooltip__description">{skill.description}</p>
-        {skill.stats.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
+        {skill.properties.map((line) => <div className="tooltip__property" key={line}>{cleanStat(line)}</div>)}
+        {skill.requirements.map((line) => <div className="tooltip__property" key={line}>{cleanStat(line)}</div>)}
+        <p className="tooltip__description">{cleanStat(skill.description)}</p>
+        {skill.stats.map((line) => <div className="tooltip__stat" key={line}>{cleanStat(line)}</div>)}
         {skill.quality.length > 0 && <h4>Additional effects from quality</h4>}
-        {skill.quality.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
+        {skill.quality.map((line) => <div className="tooltip__stat" key={line}>{cleanStat(line)}</div>)}
       </section>)}
       {node.definitions?.map((definition) => <section className="tooltip__skill" key={definition.name}>
         <h3>{definition.name}</h3>
-        {definition.text.map((line) => <p className="tooltip__description" key={line}>{line}</p>)}
+        {definition.text.map((line) => <p className="tooltip__description" key={line}>{cleanStat(line)}</p>)}
       </section>)}
 
       {(node.isFree || node.isMultipleChoiceOption) && <div className="tooltip__stat">No additional point cost</div>}

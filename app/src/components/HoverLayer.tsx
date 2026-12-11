@@ -33,8 +33,8 @@ const HoverLayer = forwardRef<HoverHandle, Props>(function HoverLayer(
     () => ({
       setHover: (node, x, y) => {
         keepOpen();
-        // Allow crossing the small gap into a long, scrollable reveal tooltip.
-        if (!node) { dismiss.current = setTimeout(() => setH(null), 180); return; }
+        // Allow crossing from the hovered node into its interactive tooltip.
+        if (!node) { dismiss.current = setTimeout(() => setH(null), 450); return; }
         setH((prev) => {
           const prevKey = prev?.node.key ?? null;
           const nextKey = node?.key ?? null;
