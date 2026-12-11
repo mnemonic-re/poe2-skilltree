@@ -237,13 +237,15 @@ body {
   opacity: 0.6;
 }
 
-/* ---- Search (top-left) -------------------------------------------------- */
+/* ---- Search (top-center, above the tree) -------------------------------- */
 
 .search {
-  top: 22px;
-  left: 22px;
-  width: 320px;
-  padding: 14px;
+  top: 175px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(360px, calc(100vw - 40px));
+  padding: 10px 14px;
 }
 .search__field {
   display: flex;
@@ -410,15 +412,17 @@ body {
   font-size: 9px;
   color: var(--gold-dim);
 }
-/* ---- Build planner bar (top-center) ------------------------------------ */
+/* ---- Build planner bar (top-left) -------------------------------------- */
 
 .build {
   top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 22px;
+  max-width: calc(100vw - 340px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+  row-gap: 8px;
   padding: 10px 16px;
 }
 .build__hint {
@@ -701,25 +705,26 @@ body {
   transition: transform 0.28s ease, opacity 0.28s ease;
 }
 
-/* ---- Responsive: 14" / tablets — stack points bar over search+version --- */
+/* ---- Responsive: 14" / tablets — stack points bar under search --------- */
 
 @media (max-width: 1280px) {
   .build {
     top: 12px;
     left: 12px;
-    right: 12px;
-    transform: none;
-    justify-content: center;
+    max-width: calc(100vw - 320px);
+    justify-content: flex-start;
     flex-wrap: wrap;
     row-gap: 8px;
   }
   .search {
-    top: 84px;
-    left: 12px;
-    width: clamp(220px, 38vw, 320px);
+    top: 165px;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(360px, calc(100vw - 100px));
   }
   .right-sidebar {
-    top: 84px;
+    top: 12px;
     right: 12px;
   }
 }
@@ -730,25 +735,29 @@ body {
   .edge-toggle {
     display: grid;
   }
-  .build {
+  .search {
+    top: 12px;
     left: 40px;
     right: 40px;
+    width: auto;
+    margin-inline: 0;
     padding: 8px 10px;
-    gap: 10px;
-    overflow-x: auto;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
   }
   /* panels hidden by default on mobile; revealed via the edge toggles.
      Uses `display` because framer-motion sets inline transform/opacity. */
-  .search,
+  .build,
   .classes {
     left: 10px;
     width: min(82vw, 340px);
+    max-width: none;
     display: none;
   }
-  .search {
+  .build {
     top: 74px;
+    padding: 10px 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
   .classes {
     bottom: 16px;
@@ -761,7 +770,9 @@ body {
     max-height: calc(100dvh - 100px);
     overflow-y: auto;
   }
-  .app.show-left .search,
+  .app.show-left .build {
+    display: flex;
+  }
   .app.show-left .classes {
     display: block;
   }

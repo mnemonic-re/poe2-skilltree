@@ -8,7 +8,7 @@
   "status": "Official 1.0.0 tree data",
   "passiveBudget": 123,
   "ascendancyBudget": 8,
-  "weaponSetBudget": 25,
+  "weaponSetBudget": 24,
   "previewClasses": ["Duelist", "Shadow"],
   "exportExceptions": {
     "staleOverrides": { "11": ["19680", "55194"] },

@@ -435,7 +435,7 @@ export default function App() {
       <button
         className="edge-toggle left"
         onClick={() => setShowLeft((v) => !v)}
-        aria-label="Toggle search and class panels"
+        aria-label="Toggle build stats and class panels"
       >
         {showLeft ? "‹" : "›"}
       </button>

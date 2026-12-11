@@ -1,5 +1,10 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
+import { DATASET } from "../lib/dataset";
 import type { Tag } from "../lib/buildState";
+
+const MIN_LEVEL = 1;
+const MAX_LEVEL = 100;
+const CAMPAIGN_PASSIVES = DATASET.weaponSetBudget;
 
 interface Props {
   hasClass: boolean;
@@ -21,7 +26,7 @@ interface Props {
 }
 
 function BuildPanel({
-  hasClass,
+  hasClass: _hasClass,
   mainUsed,
   budget,
   baseBudget,
@@ -38,8 +43,58 @@ function BuildPanel({
   setBaseBudget,
   onClear,
 }: Props) {
+  const derivedLevel = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, baseBudget - (CAMPAIGN_PASSIVES - 1)));
+  const [levelInput, setLevelInput] = useState(String(derivedLevel));
+  const [budgetInput, setBudgetInput] = useState(String(Math.max(1, baseBudget)));
+
+  useEffect(() => {
+    setLevelInput(String(derivedLevel));
+  }, [derivedLevel]);
+
+  useEffect(() => {
+    setBudgetInput(String(Math.max(1, baseBudget)));
+  }, [baseBudget]);
+
+  const commitLevel = (raw: string) => {
+    const parsed = parseInt(raw, 10);
+    const clamped = Number.isFinite(parsed) ? Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, parsed)) : derivedLevel;
+    setLevelInput(String(clamped));
+    const nextBudget = (clamped - 1) + CAMPAIGN_PASSIVES;
+    if (nextBudget !== baseBudget) setBaseBudget(nextBudget);
+  };
+
+  const commitBudget = (raw: string) => {
+    const parsed = parseInt(raw, 10);
+    const clamped = Number.isFinite(parsed) ? Math.max(1, Math.min(1000, parsed)) : Math.max(1, baseBudget);
+    setBudgetInput(String(clamped));
+    if (clamped !== baseBudget) setBaseBudget(clamped);
+  };
+
   return (
     <div className="panel build">
+      <div className="build__stat">
+        <span className="build__label">Level</span>
+        <input
+          className="build__budget build__level"
+          type="number"
+          value={levelInput}
+          min={MIN_LEVEL}
+          max={MAX_LEVEL}
+          onChange={(e) => {
+            const val = e.target.value;
+            setLevelInput(val);
+            const parsed = parseInt(val, 10);
+            if (Number.isFinite(parsed) && parsed >= MIN_LEVEL && parsed <= MAX_LEVEL) {
+              setBaseBudget((parsed - 1) + CAMPAIGN_PASSIVES);
+            }
+          }}
+          onBlur={() => commitLevel(levelInput)}
+          title={`Character level (${MIN_LEVEL}–${MAX_LEVEL}). Grants 1 passive point per level above 1 (+${CAMPAIGN_PASSIVES} campaign passives).`}
+        />
+      </div>
+
+      <div className="build__sep" />
+
       <div className="build__stat">
         <span className="build__label">Passives</span>
         <span className={"build__val" + (mainUsed > budget ? " over" : "")}>
@@ -48,11 +103,19 @@ function BuildPanel({
           <input
             className="build__budget"
             type="number"
-            value={baseBudget}
-            min={0}
+            value={budgetInput}
+            min={1}
             max={1000}
-            onChange={(e) => setBaseBudget(Math.max(0, parseInt(e.target.value || "0", 10)))}
-            title="Base passive points (campaign + levels). Editable."
+            onChange={(e) => {
+              const val = e.target.value;
+              setBudgetInput(val);
+              const parsed = parseInt(val, 10);
+              if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 1000) {
+                setBaseBudget(parsed);
+              }
+            }}
+            onBlur={() => commitBudget(budgetInput)}
+            title={`Base passive points (${CAMPAIGN_PASSIVES} campaign + level - 1). Editable.`}
           />
           {bonus > 0 && <span className="build__bonus">+{bonus}</span>}
         </span>
