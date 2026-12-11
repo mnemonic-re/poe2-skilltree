@@ -25,6 +25,7 @@ export const initialBuild: BuildState = {
 };
 
 export type BuildAction =
+  | { type: "chooseOption"; node: TreeNode; tree: ParsedTree }
   | { type: "selectClass"; idx: number | null; tree: ParsedTree }
   | { type: "selectAsc"; id: string | null; tree: ParsedTree }
   | { type: "clickNode"; node: TreeNode; tree: ParsedTree; isRightClick?: boolean }
@@ -81,6 +82,16 @@ export function previewAllocation(tree: ParsedTree, s: BuildState, node: TreeNod
 export function buildReducer(s: BuildState, a: BuildAction): BuildState {
   const fail = (error: string): BuildState => ({ ...s, error });
   switch (a.type) {
+    case "chooseOption": {
+      if (!a.node.isMultipleChoiceOption) return fail("This node is not a choice option.");
+      const current = [...s.ascAlloc].find((key) => key !== a.node.key &&
+        a.tree.nodes.get(key)?.multipleChoiceParent === a.node.multipleChoiceParent);
+      // Swap free leaf effects atomically. If the replacement fails any normal
+      // allocation check, preserve the original choice and return its error.
+      const next = current ? buildReducer(s, { type: "clickNode", tree: a.tree, node: a.tree.nodes.get(current)! }) : s;
+      const result = buildReducer(next, { type: "clickNode", tree: a.tree, node: a.node });
+      return result.error ? fail(result.error) : result;
+    }
     case "selectClass":
       if (a.idx !== null && !isClassAvailable(a.tree, a.idx)) return fail("This class is not available in the current dataset.");
       if (a.idx === s.selectedClass) return { ...s, error: null };
@@ -88,9 +99,10 @@ export function buildReducer(s: BuildState, a: BuildAction): BuildState {
     case "selectAsc": {
       if (a.id && !ownsAscendancy(a.tree, s.selectedClass, a.id)) return fail("Choose an ascendancy belonging to your class.");
       if (a.id === s.selectedAsc) return { ...s, error: null };
-      const next = pruneBuild(a.tree, { ...s, selectedAsc: a.id, ascAlloc: new Set() });
-      const error = budgetError(a.tree, next);
-      return error ? fail(error) : { ...s, ...next, error: null };
+      // Changing ascendancy starts a fresh allocation, just like changing class.
+      // Clear shared and weapon-set passives as well as ascendancy choices.
+      return { ...initialBuild, baseBudget: s.baseBudget, selectedClass: s.selectedClass,
+        selectedAsc: a.id, alloc: new Map(), ascAlloc: new Set() };
     }
     case "setMode": return [0, 1, 2].includes(a.mode) ? { ...s, mode: a.mode, error: null } : s;
     case "setBudget": {

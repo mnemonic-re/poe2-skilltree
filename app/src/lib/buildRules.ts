@@ -39,6 +39,7 @@ export function requirementsMet(s: AllocationState, node: TreeNode, layer: Tag =
 
 /** Explain why a node is unavailable rather than admitting placeholders or conflicting choices. */
 export function nodeRestriction(tree: ParsedTree, s: AllocationState, node: TreeNode, layer: Tag): string | null {
+  if (node.previewSocket) return "This empty socket cannot be allocated.";
   if (node.preview) return "Reveal preview: inspect this node's description. Allocation awaits the official tree data.";
   if (node.kind === "mastery" || !node.name || node.name.startsWith("[DNT")) return "This node is not available in the current dataset.";
   if (node.ascendancyId) {

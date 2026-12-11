@@ -7,12 +7,17 @@ interface Props {
   y: number;
   override?: NodeOverride;
   className?: string;
+  choices?: TreeNode[];
+  allocated?: Set<string>;
+  onChoose?: (node: TreeNode) => void;
   onPointerEnter?: () => void;
   onPointerLeave?: () => void;
 }
 
-export default function Tooltip({ node, x, y, override, className, onPointerEnter, onPointerLeave }: Props) {
-  const detailed = !!(node.skills?.length || node.definitions?.length);
+export default function Tooltip({ node, x, y, override, className, choices = [], allocated, onChoose, onPointerEnter, onPointerLeave }: Props) {
+  const detailed = !!(node.skills?.length || node.definitions?.length || choices.length);
+  const chosen = choices.find((choice) => allocated?.has(choice.key));
+  const skills = [...(node.skills ?? []), ...(chosen?.skills ?? [])];
   const width = Math.min(detailed ? 440 : 340, window.innerWidth - 32);
   const left = Math.max(16, Math.min(x + 20, window.innerWidth - width - 16));
   const top = detailed ? 16 : Math.max(16, Math.min(y + 20, window.innerHeight - 280));
@@ -50,15 +55,28 @@ export default function Tooltip({ node, x, y, override, className, onPointerEnte
         <div className="tooltip__flavour">{node.flavourText.join(" ")}</div>
       )}
 
-      {node.skills?.map((skill) => <section className="tooltip__skill" key={skill.name}>
+      {choices.length > 0 && <section className="tooltip__skill">
+        <h3>Select one option</h3>
+        {choices.map((choice, index) => <button type="button" className={`tooltip__choice${allocated?.has(choice.key) ? " active" : ""}`}
+          key={choice.key} onClick={() => onChoose?.(choice)} aria-pressed={!!allocated?.has(choice.key)}>
+          {index + 1}. {choice.name}{allocated?.has(choice.key) ? " — selected" : ""}
+        </button>)}
+        {chosen && <>
+          {chosen.stats.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
+          {chosen.flavourText.length > 0 && <div className="tooltip__flavour">{chosen.flavourText.join(" ")}</div>}
+          {chosen.descriptionPending && <p className="tooltip__description">Skill description pending.</p>}
+        </>}
+      </section>}
+
+      {skills.map((skill) => <section className="tooltip__skill" key={skill.name}>
         <h3>{skill.name}</h3>
         <div className="tooltip__kind">{skill.category} · {skill.tags.join(", ")}</div>
-        <div className="tooltip__snapshot">Values shown in the supplied level 18 reveal</div>
+        <div className="tooltip__snapshot">Values transcribed from the supplied image</div>
         {skill.properties.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
         {skill.requirements.map((line) => <div className="tooltip__property" key={line}>{line}</div>)}
         <p className="tooltip__description">{skill.description}</p>
         {skill.stats.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
-        <h4>Additional effects from quality</h4>
+        {skill.quality.length > 0 && <h4>Additional effects from quality</h4>}
         {skill.quality.map((line) => <div className="tooltip__stat" key={line}>{line}</div>)}
       </section>)}
       {node.definitions?.map((definition) => <section className="tooltip__skill" key={definition.name}>

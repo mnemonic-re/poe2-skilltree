@@ -1,7 +1,7 @@
 import type { Camera } from "../lib/camera";
 import type { AtlasSet } from "../lib/atlas";
 import type { ParsedTree, TreeNode, NodeKind, NodeOverride } from "../types";
-import { ASCENDANCY_BACKGROUNDS } from "../lib/backgrounds";
+import { ASCENDANCY_BACKGROUNDS, getAscendancyView } from "../lib/backgrounds";
 
 const FRAME: Record<NodeKind, string | null> = {
   keystone: "frame:KeystoneFrameUnallocated",
@@ -139,19 +139,38 @@ export function renderTree(
 
   // Artwork is a world-space layer beneath all connections and skill sprites.
   // Test the whole rectangle rather than just its centre when zoomed into a picture.
+  const selectedPicture = getAscendancyView(tree, selAsc)?.background;
   for (const p of ASCENDANCY_BACKGROUNDS) {
+    const shifted = off && p === selectedPicture;
+    const px = p.x + (shifted ? off.dx : 0);
+    const py = p.y + (shifted ? off.dy : 0);
     const half = p.size / 2;
-    if (p.x + half < vx0 || p.x - half > vx1 || p.y + half < vy0 || p.y - half > vy1) continue;
+    if (px + half < vx0 || px - half > vx1 || py + half < vy0 || py - half > vy1) continue;
     const selectedName = opts.selectedClass === null ? null : tree.classes[opts.selectedClass]?.name;
     const alpha = selectedName && selectedName !== p.className ? 0.15 : 1;
-    set.backgrounds[p.atlas].drawCentered(ctx, p.frame, p.x, p.y, p.size, alpha);
+    if (p.empty) {
+      // Reserve the requested location without substituting artwork or skills.
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.strokeStyle = "#8c7953";
+      ctx.lineWidth = cssPx(1);
+      ctx.setLineDash([cssPx(5), cssPx(5)]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 0.43, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#cbb27a";
+      ctx.font = `${cssPx(12)}px Georgia`;
+      ctx.textAlign = "center";
+      ctx.fillText(p.label ?? "", p.x, p.y);
+      ctx.restore();
+    } else set.backgrounds[p.atlas].drawCentered(ctx, p.frame, px, py, p.size, alpha);
   }
 
   // ---- connections: one Path2D per alpha bucket, stroked once ----------
   const hasAlloc = opts.allocated.size > 0;
   const hasPreview = opts.previewKeys.size > 0;
   const edgeBuckets = new Map<number, Path2D>();
-  const revealEdges = new Map<number, Path2D>();
+  const masterAtArmsEdges = new Map<number, Path2D>();
   const allocPaths: [Path2D, Path2D, Path2D] = [new Path2D(), new Path2D(), new Path2D()];
   const previewPath = new Path2D();
   const previewNodePath = new Path2D();
@@ -189,25 +208,16 @@ export function renderTree(
     const tx = e.tx + odx;
     const ty = e.ty + ody;
     if (!inView(fx, fy) && !inView(tx, ty)) continue;
-    const revealA = tree.nodes.get(e.fromKey)!;
-    const revealB = tree.nodes.get(e.toKey)!;
-    if (revealA.preview && revealB.preview) {
-      const alpha = Math.min(alphaFor(revealA), alphaFor(revealB));
-      let path = revealEdges.get(alpha);
-      if (!path) revealEdges.set(alpha, (path = new Path2D()));
-      addSeg(path, fx, fy, tx, ty, e.arc, odx, ody, e.curve);
-      continue;
-    }
     if (hasAlloc && opts.allocated.has(e.fromKey) && opts.allocated.has(e.toKey)) {
       const t = opts.weaponTag.get(e.toKey) ?? opts.weaponTag.get(e.fromKey) ?? 0;
-      addSeg(allocPaths[t], fx, fy, tx, ty, e.arc, odx, ody);
+      addSeg(allocPaths[t], fx, fy, tx, ty, e.arc, odx, ody, e.curve);
       continue;
     }
     if (hasPreview) {
       const fp = opts.previewKeys.has(e.fromKey);
       const tp = opts.previewKeys.has(e.toKey);
       if ((fp || tp) && (fp || opts.allocated.has(e.fromKey)) && (tp || opts.allocated.has(e.toKey))) {
-        addSeg(previewPath, fx, fy, tx, ty, e.arc, odx, ody);
+        addSeg(previewPath, fx, fy, tx, ty, e.arc, odx, ody, e.curve);
         continue;
       }
     }
@@ -216,9 +226,10 @@ export function renderTree(
     const al = Math.min(alphaFor(a), alphaFor(b));
     if (al < 0.02) continue;
     const bk = Math.round(al * 20) / 20;
-    let p = edgeBuckets.get(bk);
-    if (!p) edgeBuckets.set(bk, (p = new Path2D()));
-    addSeg(p, fx, fy, tx, ty, e.arc, odx, ody);
+    const buckets = e.asc === "Duelist1" ? masterAtArmsEdges : edgeBuckets;
+    let p = buckets.get(bk);
+    if (!p) buckets.set(bk, (p = new Path2D()));
+    addSeg(p, fx, fy, tx, ty, e.arc, odx, ody, e.curve);
   }
   ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(150,124,72,0.55)";
@@ -227,19 +238,14 @@ export function renderTree(
     ctx.globalAlpha = al * 0.5;
     ctx.stroke(path);
   }
-  ctx.globalAlpha = 1;
-  // Reveal screenshots show bright gold connections. Keep that descriptive layer
-  // readable independently of allocation state, while respecting class dimming.
-  ctx.save();
-  ctx.strokeStyle = "#d8bd78";
-  ctx.lineWidth = cssPx(2);
-  ctx.shadowColor = "#b88637";
-  ctx.shadowBlur = 4;
-  for (const [alpha, path] of revealEdges) {
-    ctx.globalAlpha = alpha * 0.9;
+  ctx.lineWidth = cssPx(2.4);
+  for (const [al, path] of masterAtArmsEdges) {
+    ctx.globalAlpha = al * 0.5;
     ctx.stroke(path);
   }
-  ctx.restore();
+  ctx.globalAlpha = 1;
+  // Screenshot-derived diagrams use the same allocation-dependent connection
+  // styling as exported diagrams; their gold highlight is not baked into paths.
   if (hasAlloc) {
     ctx.lineWidth = cssPx(3);
     ctx.strokeStyle = ALLOC_EDGE;
@@ -270,7 +276,7 @@ export function renderTree(
   const frameW = (key: string) => (set.frame.frames[key]?.w ?? 100) / set.frame.scale;
 
   for (const n of tree.nodeList) {
-    if (n.kind === "mastery") continue; // masteries hidden per request
+    if (n.hidden || n.kind === "mastery") continue; // masteries and tooltip-only choices stay off the canvas
     const px = ax(n);
     const py = ay(n);
     if (!inView(px, py)) continue;
@@ -310,7 +316,7 @@ export function renderTree(
       const ov = opts.overrides?.get(n.key);
       const ik = (ov?.icon ? ICON_PREFIX[n.kind].map((p) => `${p}:${ov.icon}`).find((key) => set.skills.has(key)) : null)
         ?? resolveIconKey(set, n);
-      if (n.preview && n.iconAtlas && n.icon) {
+      if (n.iconAtlas && n.icon) {
         // Use the supplied screenshot's exact icon pixels, clipped inside the normal
         // round node frame; no unrelated or generated icon is substituted.
         const size = n.previewSocket ? 140 : n.kind === "ascNotable" ? 100 : 74;
@@ -416,7 +422,7 @@ export function pickNode(
   let best: TreeNode | null = null;
   let bestD = Infinity;
   for (const n of tree.nodeList) {
-    if (n.kind === "mastery") continue;
+    if (n.hidden || n.kind === "mastery") continue;
     const nx = off && n.ascendancyId === selAsc ? n.x + off.dx : n.x;
     const ny = off && n.ascendancyId === selAsc ? n.y + off.dy : n.y;
     const rr = nodeWorldRadius(n);

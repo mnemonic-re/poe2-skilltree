@@ -1,9 +1,23 @@
 import assassin from "../../../data/assassin-preview.json";
 import abyssalLich from "../../../data/abyssal-lich-preview.json";
+import infiltrator from "../../../data/infiltrator.json";
+import knight from "../../../data/knight.json";
+import { DATASET } from "./dataset";
 import { ASCENDANCY_BACKGROUNDS } from "./backgrounds";
 import type { NodeKind, ParsedTree, SkillDescription, TreeNode } from "../types";
 
+interface RevealChoice {
+  descriptionPending?: boolean;
+  id: string;
+  name: string;
+  stats: string[];
+  skills?: SkillDescription[];
+  definitions?: { name: string; text: string[] }[];
+  flavourText?: string[];
+}
+
 interface PreviewDefinition {
+  allocatable?: boolean;
   id: string;
   name: string;
   className: string;
@@ -12,16 +26,18 @@ interface PreviewDefinition {
   reference: { x: number; y: number; size: number };
   nodes: { id: string; name: string; kind: NodeKind; x: number; y: number; icon?: string; stats: string[];
     previewSocket?: boolean;
+    choices?: RevealChoice[];
     flavourText?: string[]; skills?: SkillDescription[]; definitions?: { name: string; text: string[] }[] }[];
   edges: string[][];
   curves?: Record<string, { x: number; y: number }>;
   arcs?: Record<string, { cx: number; cy: number; r: number; a0: number; a1: number; ccw: boolean }>;
 }
 
-export const ASCENDANCY_PREVIEWS = [assassin, abyssalLich] as PreviewDefinition[];
+export const ASCENDANCY_PREVIEWS = (DATASET.gameVersion === "1.0.0" ? [] : [assassin, infiltrator, knight, abyssalLich]) as PreviewDefinition[];
 
 /**
- * Add a read-only reveal layer without changing the official export or save revision.
+ * Add supplied ascendancy layers without changing the official export or save revision.
+ * Read-only reveals remain blocked; diagrams marked allocatable use normal rules.
  * Screenshot coordinates are registered to the existing artwork, then transformed
  * into world coordinates. Namespaced IDs cannot be confused with official skill IDs.
  */
@@ -42,14 +58,32 @@ export function addAscendancyPreviews(tree: ParsedTree): ParsedTree {
         key, name: n.name, kind: n.kind, ascendancyId: preview.id, ascendancyName: preview.name,
         x: background.x - background.size / 2 + (n.x - preview.reference.x) * scale,
         y: background.y - background.size / 2 + (n.y - preview.reference.y) * scale,
-        orbit: 0, stats: n.stats, flavourText: n.flavourText ?? [], preview: true,
+        orbit: 0, stats: n.stats, flavourText: n.flavourText ?? [], preview: !preview.allocatable,
         icon: n.icon, iconAtlas: preview.iconAtlas, skills: n.skills, definitions: n.definitions,
         previewSocket: n.previewSocket,
+        isMultipleChoice: !!n.choices?.length,
       };
       out.nodes.set(key, node);
       out.nodeList.push(node);
       out.adjacency.set(key, []);
       if (node.kind === "ascStart") out.ascStart.set(preview.id, node);
+      // These choices occupy the same numbered socket in the supplied image.
+      // Represent them as free leaf effects so existing ownership, exclusivity,
+      // refund and save validation rules apply without inventing world positions.
+      for (const choice of n.choices ?? []) {
+        const optionKey = keyOf(choice.id);
+        if (out.nodes.has(optionKey)) throw new Error(`Duplicate choice: ${optionKey}.`);
+        const option: TreeNode = { ...node, ...choice, key: optionKey, icon: undefined,
+          kind: "ascNormal", hidden: true, isMultipleChoice: false,
+          isMultipleChoiceOption: true, multipleChoiceParent: key,
+          flavourText: choice.flavourText ?? [], skills: choice.skills, definitions: choice.definitions };
+        out.nodes.set(optionKey, option);
+        out.nodeList.push(option);
+        out.adjacency.set(optionKey, [key]);
+        out.adjacency.get(key)!.push(optionKey);
+        out.edges.push({ fromKey: key, toKey: optionKey, fx: node.x, fy: node.y,
+          tx: node.x, ty: node.y, asc: preview.id, hidden: true });
+      }
     }
     for (const [from, to] of preview.edges) {
       const a = out.nodes.get(keyOf(from)), b = out.nodes.get(keyOf(to));
@@ -72,7 +106,7 @@ export function addAscendancyPreviews(tree: ParsedTree): ParsedTree {
       out.adjacency.get(b.key)!.push(a.key);
     }
     if (!out.ascStart.has(preview.id)) throw new Error(`Missing reveal start for ${preview.name}.`);
-    cls.ascendancies.push({ id: preview.id, name: preview.name, preview: true, backgroundFrame: preview.backgroundFrame });
+    cls.ascendancies.push({ id: preview.id, name: preview.name, preview: !preview.allocatable, backgroundFrame: preview.backgroundFrame });
   }
   return out;
 }

@@ -1,6 +1,9 @@
 import type {
   RawData,
   RawNode,
+  RawEdge,
+  RawGrantedSkill,
+  SkillDescription,
   ParsedTree,
   TreeNode,
   TreeEdge,
@@ -9,8 +12,54 @@ import type {
   SkillOverride,
 } from "../types";
 import { DATASET } from "./dataset";
+import { ASCENDANCY_BACKGROUNDS } from "./backgrounds";
+import { cleanStat } from "./text";
 
 const ARC_TOL = 0.14; // radius mismatch tolerance for treating an edge as an arc
+
+/** Preserve every supplied skill tab and its current exported values. */
+function grantedSkills(skill?: RawGrantedSkill): SkillDescription[] | undefined {
+  if (!skill) return undefined;
+  const text = (p: { name: string; values: [string, number][] }) => cleanStat(
+    `${p.name}${p.name && p.values.length ? ": " : ""}${p.values.map(([value]) => value).join(", ")}`);
+  const tags = cleanStat(skill.properties?.find((p) => !p.values.length)?.name ?? "").split(", ").filter(Boolean);
+  const tabs = skill.gemTabs?.flatMap((tab) => tab.pages.map((page) => ({ tab, page }))) ?? [];
+  return (tabs.length ? tabs : [{ tab: { name: skill.typeLine }, page: { skillName: skill.typeLine, stats: [], properties: [] } }]).map(({ tab, page }, index) => ({
+    name: page.skillName ?? tab.name ?? skill.typeLine,
+    category: tags[0] ?? "Skill", tags: tags.slice(1),
+    properties: [...(index === 0 ? skill.properties?.filter((p) => p.values.length) ?? [] : []), ...(page.properties ?? [])].map(text),
+    requirements: [...(skill.requirements ?? []), ...(skill.weaponRequirements ?? [])].map(text),
+    description: index === 0 ? cleanStat(skill.secDescrText ?? "") : "",
+    stats: (page.stats ?? []).map(cleanStat), quality: [],
+  }));
+}
+
+/** Ascendancy variants share their base geometry and replace effects by export ID. */
+function expandAscendancyVariants(raw: RawData): RawData {
+  const expanded = { ...raw, nodes: { ...raw.nodes } };
+  for (const cls of raw.classes) for (const asc of cls.ascendancies) {
+    if (!asc.overridePairs || Object.values(raw.nodes).some((n) => n.ascendancyId === asc.id && n.isAscendancyStart)) continue;
+    const sourceId = raw.nodes[Object.keys(asc.overridePairs)[0]]?.ascendancyId;
+    if (!sourceId) throw new Error(`Missing base geometry for ${asc.name}.`);
+    const base = Object.entries(raw.nodes).filter(([, n]) => n.ascendancyId === sourceId);
+    const keys = new Map(base.map(([key]) => [key, `variant:${asc.id}:${key}`]));
+    for (const [key, node] of base) {
+      const overrideId = asc.overridePairs[key];
+      const entry = overrideId === undefined ? undefined : raw.skillOverrides?.[String(overrideId)];
+      const override = Array.isArray(entry) ? entry.find((n) => (n as RawNode).ascendancyId === asc.id) : entry;
+      if (overrideId !== undefined && !override) throw new Error(`Missing ${asc.name} override: ${overrideId}.`);
+      expanded.nodes[keys.get(key)!] = { ...node, ...override, ascendancyId: asc.id,
+        name: node.isAscendancyStart ? asc.name : override?.name ?? node.name,
+        in: (node.in ?? []).filter((k) => keys.has(String(k))).map((k) => keys.get(String(k))!),
+        out: (node.out ?? []).filter((k) => keys.has(String(k))).map((k) => keys.get(String(k))!),
+        connections: (node.connections ?? []).filter((e) => keys.has(String(e.to))).map((e) => ({ ...e, to: keys.get(String(e.to))! })),
+        unlockConstraint: node.unlockConstraint ? { ...node.unlockConstraint,
+          nodes: node.unlockConstraint.nodes?.map((k) => keys.get(String(k)) ?? k) } : undefined,
+      };
+    }
+  }
+  return expanded;
+}
 
 export function classifyKind(n: RawNode): NodeKind {
   if (n.ascendancyId) {
@@ -73,16 +122,21 @@ export async function loadTree(onProgress?: ProgressFn): Promise<ParsedTree> {
 
 /** Parse and validate references before exposing the graph to allocation or rendering. */
 export function parseTree(raw: RawData): ParsedTree {
-  if (!raw || !raw.nodes || !Array.isArray(raw.classes) || !Array.isArray(raw.edges) ||
+  if (!raw || !raw.nodes || !Array.isArray(raw.classes) || (raw.edges !== undefined && !Array.isArray(raw.edges)) ||
       ![raw.min_x, raw.min_y, raw.max_x, raw.max_y].every(Number.isFinite) ||
       raw.max_x <= raw.min_x || raw.max_y <= raw.min_y) {
     throw new Error("Invalid passive-tree export structure or bounds.");
   }
+  raw = expandAscendancyVariants(raw);
 
   const nodes = new Map<string, TreeNode>();
   const nodeList: TreeNode[] = [];
   const classStart = new Map<number, TreeNode>();
   const ascStart = new Map<string, TreeNode>();
+  const effectKeys = new Map<string, string>();
+  for (const [key, n] of Object.entries(raw.nodes)) for (const variant of n.variantEffects ?? []) {
+    effectKeys.set(String(variant.effect), `effect:${key}:${variant.effect}`);
+  }
 
   for (const [key, n] of Object.entries(raw.nodes)) {
     if (key === "root") continue; // export-only synthetic root, never allocatable
@@ -105,10 +159,12 @@ export function parseTree(raw: RawData): ParsedTree {
       passivePointsGranted: n.passivePointsGranted,
       weaponPassivePointsGranted: n.weaponPassivePointsGranted,
       isFree: n.isFree,
-      isMultipleChoice: n.isMultipleChoice,
+      isMultipleChoice: n.isMultipleChoice || n.isMultipleChoiceVariant,
       isMultipleChoiceOption: n.isMultipleChoiceOption,
       multipleChoiceParent: n.multipleChoiceParent == null ? undefined : String(n.multipleChoiceParent),
-      unlockConstraint: n.unlockConstraint,
+      unlockConstraint: n.unlockConstraint ? { ...n.unlockConstraint,
+        nodes: n.unlockConstraint.nodes?.map((k) => raw.nodes[String(k)] ? k : effectKeys.get(String(k)) ?? k) } : undefined,
+      skills: grantedSkills(n.grantedSkill),
     };
     nodes.set(key, tn);
     nodeList.push(tn);
@@ -117,12 +173,30 @@ export function parseTree(raw: RawData): ParsedTree {
     if (n.isAscendancyStart && n.ascendancyId && !ascStart.has(n.ascendancyId)) {
       ascStart.set(n.ascendancyId, tn);
     }
+    for (const variant of n.variantEffects ?? []) {
+      const optionKey = `effect:${key}:${variant.effect}`;
+      const option: TreeNode = { ...tn, key: optionKey, hidden: true, icon: undefined,
+        kind: n.ascendancyId ? "ascNormal" : "small",
+        name: variant.grantedSkill?.typeLine ?? cleanStat(variant.stats?.[0] ?? `Option ${variant.effect}`),
+        stats: variant.stats ?? [], skills: grantedSkills(variant.grantedSkill),
+        isMultipleChoice: false, isMultipleChoiceOption: true, multipleChoiceParent: key,
+        unlockConstraint: undefined, isFree: true };
+      nodes.set(optionKey, option);
+      nodeList.push(option);
+    }
   }
 
   // Build edges with arc geometry where the connection follows an orbit.
   const edges: TreeEdge[] = [];
   const seen = new Set<string>();
-  for (const e of raw.edges) {
+  // Official 1.0 exports store orbit geometry on each node's connections.
+  // Include ordinary in/out links as well; the existing edge deduplication
+  // preserves connection geometry while keeping one undirected graph edge.
+  const exportedEdges: RawEdge[] = raw.edges ?? [
+    ...Object.entries(raw.nodes).flatMap(([from, n]) => (n.connections ?? []).map((e) => ({ ...e, from }))),
+    ...Object.entries(raw.nodes).flatMap(([from, n]) => [...(n.out ?? []), ...(n.in ?? [])].map((to) => ({ from, to }))),
+  ];
+  for (const e of exportedEdges) {
     const fromKey = String(e.from);
     const toKey = String(e.to);
     const a = nodes.get(fromKey);
@@ -140,7 +214,7 @@ export function parseTree(raw: RawData): ParsedTree {
     // Hide ascendancy-start spokes and any edge crossing between an ascendancy
     // and the rest of the tree (e.g. Pathfinder's "Path of the X" connectors).
     // Kept in adjacency for pathing; just not drawn.
-    if (a.kind === "ascStart" || b.kind === "ascStart" || a.ascendancyId !== b.ascendancyId)
+    if (a.ascendancyId !== b.ascendancyId)
       edge.hidden = true;
     // tag intra-ascendancy edges so they can be offset to centre when selected
     if (a.ascendancyId && a.ascendancyId === b.ascendancyId) edge.asc = a.ascendancyId;
@@ -162,6 +236,11 @@ export function parseTree(raw: RawData): ParsedTree {
       }
     }
     edges.push(edge);
+  }
+  for (const n of nodeList) if (n.hidden && n.isMultipleChoiceOption && n.multipleChoiceParent) {
+    const parent = nodes.get(n.multipleChoiceParent)!;
+    edges.push({ fromKey: parent.key, toKey: n.key, fx: parent.x, fy: parent.y,
+      tx: n.x, ty: n.y, asc: n.ascendancyId, hidden: true });
   }
 
   // Undirected adjacency for pathfinding.
@@ -222,14 +301,50 @@ export function parseTree(raw: RawData): ParsedTree {
     if (!c || typeof c.name !== "string" || !Array.isArray(c.ascendancies) || !classStart.has(i)) {
       throw new Error(`Missing class metadata or start for class ${i}.`);
     }
-    return { ...c, ascendancies: c.ascendancies.filter((a) => a && a.name && !a.name.startsWith("[DNT") && ascStart.has(a.id)) };
+    return { ...c, ascendancies: c.ascendancies.filter((a) => a && a.name && !a.name.startsWith("[DNT") && ascStart.has(a.id)).map((a) => ({ ...a,
+      backgroundFrame: a.id === "Witch3b" ? "classWitch:Class4" : `class${c.name}:Class${a.id.match(/\d$/)?.[0]}` })) };
   });
+
+  // Unreleased GGG ascendancies contain empty placeholder graphs. Remove the
+  // whole graph from rendering, hit testing and allocation; our reveal layers
+  // are added separately with their own IDs after parsing the official export.
+  const availableAscendancies = new Set(classes.flatMap((c) => c.ascendancies.map((a) => a.id)));
+  for (const n of nodeList) {
+    if (n.ascendancyId && !availableAscendancies.has(n.ascendancyId)) nodes.delete(n.key);
+  }
+  for (const id of ascStart.keys()) if (!availableAscendancies.has(id)) ascStart.delete(id);
+  for (const key of adjacency.keys()) {
+    if (!nodes.has(key)) adjacency.delete(key);
+    else adjacency.set(key, adjacency.get(key)!.filter((target) => nodes.has(target)));
+  }
+
+  // Move complete ascendancy diagrams with their artwork. The export's artwork
+  // offset locates its original centre relative to the start pin; only a shared
+  // translation is applied, preserving node spacing and orbit geometry.
+  const translations = new Map<string, { dx: number; dy: number }>();
+  for (const c of classes) for (const a of c.ascendancies) {
+    const p = ASCENDANCY_BACKGROUNDS.find((p) => p.className === c.name && p.frame === a.backgroundFrame);
+    const start = ascStart.get(a.id);
+    if (!p || !start || a.offsetX === undefined || a.offsetY === undefined) continue;
+    translations.set(a.id, { dx: p.x - start.x - a.offsetX, dy: p.y - start.y - a.offsetY });
+  }
+  for (const n of nodes.values()) {
+    const delta = n.ascendancyId && translations.get(n.ascendancyId);
+    if (delta) { n.x += delta.dx; n.y += delta.dy; }
+  }
+  for (const e of edges) {
+    const from = nodes.get(e.fromKey), to = nodes.get(e.toKey);
+    if (!from || !to) continue;
+    e.fx = from.x; e.fy = from.y; e.tx = to.x; e.ty = to.y;
+    const delta = e.asc && translations.get(e.asc);
+    if (delta && e.arc) { e.arc.cx += delta.dx; e.arc.cy += delta.dy; }
+  }
   return {
     version: DATASET.gameVersion,
     revision: DATASET.revision,
     nodes,
-    nodeList,
-    edges,
+    nodeList: nodeList.filter((n) => nodes.has(n.key)),
+    edges: edges.filter((e) => nodes.has(e.fromKey) && nodes.has(e.toKey)),
     classes,
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
     classStart,

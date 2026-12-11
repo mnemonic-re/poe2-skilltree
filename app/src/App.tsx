@@ -5,7 +5,7 @@ import { loadTree } from "./lib/treeData";
 import { buildReducer, initialBuild, ASC_BUDGET, type Tag } from "./lib/buildState";
 import { buildPoints, classAtStart, ownsAscendancy, validateBuild } from "./lib/buildRules";
 import { DATASET } from "./lib/dataset";
-import { ASCENDANCY_BACKGROUNDS } from "./lib/backgrounds";
+import { ASCENDANCY_BACKGROUNDS, getAscendancyView } from "./lib/backgrounds";
 import { addAscendancyPreviews } from "./lib/ascendancyPreviews";
 import type { ParsedTree, TreeNode } from "./types";
 import TreeCanvas, { type FocusTarget } from "./components/TreeCanvas";
@@ -35,6 +35,9 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+  const [pendingSelection, setPendingSelection] = useState<
+    { kind: "class"; value: number | null } | { kind: "ascendancy"; value: string | null } | null
+  >(null);
   // Panel visibility on mobile. Default false = "not manually opened"; CSS
   // shows panels on desktop regardless and hides them on mobile until a
   // `show-*` class is added by the edge toggles. This keeps the mobile default
@@ -118,7 +121,7 @@ export default function App() {
     const q = query.trim().toLowerCase();
     const out: TreeNode[] = [];
     for (const n of tree.nodeList) {
-      if (!n.name || n.name.startsWith("[DNT")) continue;
+      if (n.hidden || !n.name || n.name.startsWith("[DNT")) continue;
       if (n.name.toLowerCase().includes(q) || n.stats.some((s) => s.toLowerCase().includes(q))) {
         out.push(n);
         if (out.length >= 60) break;
@@ -143,48 +146,49 @@ export default function App() {
   }, [goTo]);
 
   const selectClass = useCallback(
-    (idx: number | null) => {
+    (idx: number | null, confirmed = false) => {
       const t = treeRef.current;
       if (!t) return;
+      if (!confirmed && idx !== selectedClass && (alloc.size > 0 || ascAlloc.size > 0)) {
+        setPendingSelection({ kind: "class", value: idx });
+        return;
+      }
       setBuildError(null);
+      setFocusKey(null);
       dispatch({ type: "selectClass", idx, tree: t });
       const start = idx != null && t ? t.classStart.get(idx) : null;
       if (start) goTo(start.x, start.y, 0.13);
       else resetView();
     },
-    [goTo, resetView]
+    [goTo, resetView, selectedClass, alloc.size, ascAlloc.size]
   );
 
   const selectAsc = useCallback(
-    (id: string | null) => {
+    (id: string | null, confirmed = false) => {
       const t = treeRef.current;
       if (!t) return;
+      if (!confirmed && id !== selectedAsc && (alloc.size > 0 || ascAlloc.size > 0)) {
+        setPendingSelection({ kind: "ascendancy", value: id });
+        return;
+      }
       setBuildError(null);
+      setFocusKey(null);
       dispatch({ type: "selectAsc", id, tree: t });
-      if (id && t) {
-        const start = t.ascStart.get(id);
-        if (start?.preview) {
-          const definition = t.classes[selectedClass ?? -1]?.ascendancies.find((a) => a.id === id);
-          const picture = ASCENDANCY_BACKGROUNDS.find((p) => p.frame === definition?.backgroundFrame);
-          if (picture) {
-            const cam = cameraRef.current;
-            const width = cam.vw > 900 ? Math.max(240, cam.vw - 660) : cam.vw;
-            goTo(picture.x, picture.y, Math.min(width * 0.85 / picture.size, cam.vh * 0.75 / picture.size));
-            setShowLeft(false);
-            setShowRight(false);
-          }
-        } else if (start) goTo(start.x, start.y, 0.4);
+      if (!id) {
+        const start = selectedClass === null ? null : t.classStart.get(selectedClass);
+        if (start) goTo(start.x, start.y, 0.13);
       }
     },
-    [goTo, selectedClass]
+    [goTo, selectedClass, selectedAsc, alloc.size, ascAlloc.size]
   );
 
   const pickSearch = useCallback(
     (n: TreeNode) => {
       setFocusKey(n.key);
-      goTo(n.x, n.y, 0.6);
+      const view = treeRef.current && n.ascendancyId === selectedAsc ? getAscendancyView(treeRef.current, selectedAsc) : null;
+      goTo(n.x + (view?.dx ?? 0), n.y + (view?.dy ?? 0), 0.6);
     },
-    [goTo]
+    [goTo, selectedAsc]
   );
 
   const viewArtwork = useCallback((className: string) => {
@@ -256,12 +260,12 @@ export default function App() {
       if (e.key === "Escape") {
         setQuery("");
         setFocusKey(null);
-        if (treeRef.current) dispatch({ type: "selectClass", idx: null, tree: treeRef.current });
+        selectClass(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [selectClass]);
 
   // ---- derived ----
   const startKey =
@@ -286,8 +290,18 @@ export default function App() {
     return m;
   }, [alloc]);
 
-  // Ascendancies render in place at the tree's edge (no centre relocation).
-  const ascOffset = null;
+  // Move the entire selected diagram into the central opening immediately.
+  // Memoizing by selection prevents spending points from changing the camera.
+  const ascOffset = useMemo(() => tree ? getAscendancyView(tree, selectedAsc) : null, [tree, selectedAsc]);
+  useEffect(() => {
+    if (!ascOffset) return;
+    const cam = cameraRef.current;
+    const width = cam.vw > 900 ? Math.max(240, cam.vw - 660) : cam.vw;
+    goTo(0, 0, Math.min(width * 0.85 / ascOffset.size, cam.vh * 0.75 / ascOffset.size));
+    setShowLeft(false);
+    setShowRight(false);
+    hoverRef.current?.setHover(null, 0, 0);
+  }, [ascOffset, goTo]);
 
   const points = useMemo(() => tree ? buildPoints(tree, build) : null, [tree, build]);
 
@@ -319,6 +333,31 @@ export default function App() {
 
   return (
     <div className={"app" + (showLeft ? " show-left" : "") + (showRight ? " show-right" : "")}>
+      {pendingSelection && <div className="selection-confirm" role="alertdialog" aria-modal="true"
+        aria-labelledby="selection-confirm-title" aria-describedby="selection-confirm-description"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") { event.stopPropagation(); setPendingSelection(null); }
+          if (event.key === "Tab") {
+            event.preventDefault();
+            const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+            const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+            buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+          }
+        }}>
+        <div className="selection-confirm__card">
+          <h2 id="selection-confirm-title">Reset allocated points?</h2>
+          <p id="selection-confirm-description">Changing your class or ascendancy will reset all passive, weapon-set and ascendancy points. Continue?</p>
+          <div className="selection-confirm__actions">
+            <button type="button" className="class-chip" onClick={() => {
+              const next = pendingSelection;
+              setPendingSelection(null);
+              if (next.kind === "class") selectClass(next.value, true);
+              else selectAsc(next.value, true);
+            }}>Yes</button>
+            <button type="button" className="class-chip" autoFocus onClick={() => setPendingSelection(null)}>No</button>
+          </div>
+        </div>
+      </div>}
       <TreeCanvas
         tree={tree}
         atlases={atlases}
@@ -410,6 +449,11 @@ export default function App() {
 
       <HoverLayer
         ref={hoverRef}
+        tree={tree}
+        allocated={ascAlloc}
+        onChoose={(node) => {
+          if (treeRef.current) dispatch({ type: "chooseOption", node, tree: treeRef.current });
+        }}
         overrides={activeOverrides}
         className={className}
       />

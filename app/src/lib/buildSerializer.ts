@@ -53,7 +53,7 @@ export function deserializeBuild(input: string): BuildDecode {
       alloc.set(key, Number(tag) as Tag);
     }
     for (const key of obj.as ? obj.as.split(",") : []) {
-      if (!/^\d+$/.test(key) || ascAlloc.has(key) || alloc.has(key)) return fail("Build contains invalid or duplicate ascendancy allocations.");
+      if (!/^(?:\d+|variant:Witch3b:\d+|effect:(?:\d+|variant:Witch3b:\d+):\d+|preview:(?:Shadow:(?:Assassin|Infiltrator)|Duelist:Knight):[a-z-]+)$/.test(key) || ascAlloc.has(key) || alloc.has(key)) return fail("Build contains invalid or duplicate ascendancy allocations.");
       ascAlloc.add(key);
     }
     return { ok: true, build: {

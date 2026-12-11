@@ -66,29 +66,39 @@ test('atlas metadata and image requests share the deployment version and metadat
 
 test('reveal previews preserve the official graph and register positions against the artwork', () => {
   const preview = addAscendancyPreviews(tree);
-  assert.equal(tree.nodes.size, 5101);
+  assert.equal(tree.nodes.size, 4863);
   assert.equal(tree.classes[4].ascendancies.length, 0);
   assert.equal(preview.revision, tree.revision);
   const first = preview.nodes.get('preview:Shadow:Assassin:first-blood');
   const dark = preview.nodes.get('preview:Shadow:Assassin:dark-fortune');
-  assert.ok(first.x > 5000 && first.x < 8000 && first.y > 13500 && first.y < 16500);
+  const picture = lib('backgrounds').ASCENDANCY_BACKGROUNDS.find((p) => p.frame === 'classShadow:Class1');
+  assert.ok(Math.abs(first.x - picture.x) < picture.size / 2 && Math.abs(first.y - picture.y) < picture.size / 2);
   assert.ok(dark.y > first.y);
   assert.ok(preview.adjacency.get(first.key).includes('preview:Shadow:Assassin:dark-fortune-path'));
   assert.equal(preview.classes[4].ascendancies[0].name, 'Assassin');
-  assert.equal(preview.nodes.size, tree.nodes.size + 39);
+  assert.equal(preview.nodes.size, tree.nodes.size + 88);
   assert.equal(preview.nodeList.filter((n) => n.previewSocket && n.ascendancyId === 'preview:Shadow:Assassin').length, 2);
   assert.equal(preview.edges.filter((e) => e.asc === 'preview:Shadow:Assassin').length, 18);
 });
 
-test('revealed nodes can be inspected but cannot enter allocations or official save IDs', () => {
+test('Assassin allocates, refunds and saves normally while empty sockets remain unavailable', () => {
   const preview = addAscendancyPreviews(tree);
   let state = buildReducer(initialBuild, { type: 'selectClass', idx: 4, tree: preview });
   state = buildReducer(state, { type: 'selectAsc', id: 'preview:Shadow:Assassin', tree: preview });
   assert.equal(state.error, null);
   const node = preview.nodes.get('preview:Shadow:Assassin:first-blood');
-  assert.equal(previewAllocation(preview, state, node), null);
+  assert.ok(previewAllocation(preview, state, node));
   state = buildReducer(state, { type: 'clickNode', tree: preview, node });
-  assert.match(state.error, /Reveal preview/);
+  assert.equal(state.error, null);
+  assert.ok(state.ascAlloc.has(node.key));
+  assert.equal(node.preview, false);
+  const saved = deserializeBuild(serializeBuild(state));
+  assert.equal(saved.ok, true);
+  assert.equal(validateBuild(preview, saved.build), null);
+  const socket = preview.nodes.get('preview:Shadow:Assassin:socket-left');
+  assert.equal(previewAllocation(preview, state, socket), null);
+  state = buildReducer(state, { type: 'clickNode', tree: preview, node: preview.nodes.get('preview:Shadow:Assassin:first-blood-path') });
+  assert.equal(state.error, null);
   assert.equal(state.ascAlloc.size, 0);
 });
 
@@ -100,8 +110,9 @@ test('Abyssal Lich anchors its full 19-point variant and preserves exported orbi
   assert.equal(nodes.length, 19);
   assert.equal(nodes.filter((n) => n.kind === 'ascNotable').length, 9);
   assert.equal(nodes.filter((n) => n.kind === 'ascNormal').length, 9);
-  assert.equal(start.x, 8750);
-  assert.ok(Math.abs(start.y - (-19560)) < 0.001);
+  const picture = lib('backgrounds').ASCENDANCY_BACKGROUNDS.find((p) => p.frame === 'classWitch:AbyssalLich');
+  assert.equal(start.x, picture.x);
+  assert.ok(Math.abs(start.y - (picture.y - 1410)) < 0.001);
   const edges = preview.edges.filter((e) => e.asc === id);
   assert.equal(edges.length, 18);
   assert.equal(edges.filter((e) => e.arc).length, 16);
@@ -122,13 +133,15 @@ test('reveal icon references are checked against the exact screenshot atlas', ()
   };
   const set = { skills: atlas('skills'), frame: atlas('frame'), previews: {
     'assassin-reveal': atlas('assassin-reveal'), 'abyssal-lich-reveal': atlas('abyssal-lich-reveal'),
+    'infiltrator-reveal': atlas('infiltrator-reveal'),
+    'knight-reveal': atlas('knight-reveal'),
   } };
   assert.doesNotThrow(() => validateTreeAssets(preview, set));
   assert.throws(() => validateTreeAssets(preview, { ...set, previews: {} }), /Missing reveal icon/);
 });
 
 test('canonical export parses, preserves rules, and filters unavailable ascendancies', () => {
-  assert.equal(tree.nodes.size, 5101);
+  assert.equal(tree.nodes.size, 4863);
   assert.equal(tree.nodes.get('8415').isFree, true);
   assert.equal(tree.nodes.get('479').unlockConstraint.ascendancy, 'Druid1');
   assert.equal(tree.classes[1].ascendancies.some((a) => a.id === 'Witch3b'), false);
@@ -308,4 +321,145 @@ test('HTTP failures and stale holder contents produce actionable errors', async 
     globalThis.fetch = async () => new Response(fs.readFileSync(path.join(root, 'data', DATASET.file)));
     assert.equal((await loadTree()).revision, DATASET.revision);
   } finally { globalThis.fetch = original; }
+});
+
+
+test('Infiltrator registers the supplied diagram and enforces free exclusive choices', () => {
+  const view = addAscendancyPreviews(tree);
+  const id = 'preview:Shadow:Infiltrator';
+  const nodes = view.nodeList.filter((n) => n.ascendancyId === id);
+  assert.equal(nodes.filter((n) => !n.hidden).length, 19);
+  assert.equal(nodes.filter((n) => n.kind === 'ascNotable').length, 8);
+  assert.equal(nodes.filter((n) => n.hidden).length, 7);
+  assert.ok(nodes.every((n) => !n.preview));
+  let state = buildReducer(initialBuild, { type: 'selectClass', idx: 4, tree: view });
+  state = buildReducer(state, { type: 'selectAsc', id, tree: view });
+  const choose = (suffix) => { state = buildReducer(state, { type: 'chooseOption', tree: view, node: view.nodes.get(id + ':' + suffix) }); assert.equal(state.error, null); };
+  choose('heist-maligaro');
+  const spent = buildPoints(view, state).asc;
+  assert.ok(state.ascAlloc.has(id + ':grand-heist'));
+  choose('heist-izaro');
+  assert.equal(state.ascAlloc.has(id + ':heist-maligaro'), false);
+  assert.equal(state.ascAlloc.has(id + ':heist-izaro'), true);
+  assert.equal(buildPoints(view, state).asc, spent);
+  choose('forge-leylines');
+  choose('forge-fragments');
+  assert.equal(state.ascAlloc.has(id + ':forge-leylines'), false);
+  assert.equal(state.ascAlloc.has(id + ':forge-fragments'), true);
+  const decoded = deserializeBuild(serializeBuild(state));
+  assert.equal(decoded.ok, true);
+  assert.equal(validateBuild(view, decoded.build), null);
+  state = buildReducer(state, { type: 'clickNode', tree: view, node: view.nodes.get(id + ':grand-heist') });
+  assert.equal(state.ascAlloc.has(id + ':heist-izaro'), false);
+});
+
+
+test('The Knight has complete exclusive choices, correct ownership and save support', () => {
+  const view = addAscendancyPreviews(tree);
+  const id = 'preview:Duelist:Knight';
+  const nodes = view.nodeList.filter((n) => n.ascendancyId === id);
+  assert.equal(nodes.filter((n) => !n.hidden).length, 16);
+  assert.equal(nodes.filter((n) => n.kind === 'ascNotable').length, 7);
+  assert.equal(nodes.filter((n) => n.hidden).length, 7);
+  const standards = nodes.filter((n) => n.multipleChoiceParent === id + ':bannerlord');
+  assert.equal(standards.length, 5);
+  assert.ok(standards.every((n) => n.skills.length === 1 && n.skills[0].description && !n.descriptionPending));
+  let state = buildReducer(initialBuild, { type: 'selectClass', idx: 3, tree: view });
+  state = buildReducer(state, { type: 'selectAsc', id, tree: view });
+  const choose = (suffix) => { state = buildReducer(state, { type: 'chooseOption', tree: view, node: view.nodes.get(id + ':' + suffix) }); assert.equal(state.error, null); };
+  choose('standard-maraketh');
+  const points = buildPoints(view, state).asc;
+  for (const suffix of ['standard-karui', 'standard-vaal', 'standard-ezomyte', 'standard-kalguuran']) {
+    choose(suffix);
+    assert.equal(buildPoints(view, state).asc, points);
+    assert.equal(standards.filter((n) => state.ascAlloc.has(n.key)).length, 1);
+  }
+  choose('crusade-single');
+  choose('crusade-surrounded');
+  assert.equal(state.ascAlloc.has(id + ':crusade-single'), false);
+  const decoded = deserializeBuild(serializeBuild(state));
+  assert.equal(decoded.ok, true);
+  assert.equal(validateBuild(view, decoded.build), null);
+  assert.equal(view.classes[4].ascendancies.some((a) => a.id === id), false);
+});
+
+
+test('every available ascendancy resolves an immediate centre view with zero allocated points', () => {
+  const view = addAscendancyPreviews(tree);
+  const { getAscendancyView } = lib('backgrounds');
+  const { pickNode } = load(path.join(root, 'app/src/render/draw.ts'));
+  assert.equal(getAscendancyView(view, null), null);
+  for (const [index, cls] of view.classes.entries()) for (const asc of cls.ascendancies) {
+    let state = buildReducer(initialBuild, { type: 'selectClass', idx: index, tree: view });
+    state = buildReducer(state, { type: 'selectAsc', id: asc.id, tree: view });
+    assert.equal(state.error, null);
+    assert.equal(state.ascAlloc.size, 0);
+    const offset = getAscendancyView(view, state.selectedAsc);
+    assert.ok(offset?.background, asc.name);
+    assert.equal(offset.background.x + offset.dx, 0, asc.name);
+    assert.equal(offset.background.y + offset.dy, 0, asc.name);
+    const node = view.nodeList.find((n) => n.ascendancyId === asc.id && n.kind === 'ascNotable');
+    assert.equal(pickNode(view, node.x + offset.dx, node.y + offset.dy, asc.id, offset)?.key, node.key, asc.name);
+  }
+});
+
+test('all selected ascendancy backgrounds render at the centre before allocating a point', () => {
+  const view = addAscendancyPreviews(tree);
+  const { getAscendancyView, ASCENDANCY_BACKGROUNDS } = lib('backgrounds');
+  const { renderTree } = load(path.join(root, 'app/src/render/draw.ts'));
+  const { Camera } = lib('camera');
+  const previous = globalThis.Path2D;
+  globalThis.Path2D = class { moveTo() {} lineTo() {} arc() {} quadraticCurveTo() {} };
+  try {
+    const cam = new Camera(); cam.setViewport(1400, 900); cam.zoom = 0.2;
+    const context = new Proxy({}, { get: (target, key) => key in target ? target[key] : () => {} });
+    const draws = [];
+    const atlas = { frames: {}, has: () => false, drawCentered: () => 100 };
+    const previews = Object.fromEntries(view.nodeList.filter((n) => n.iconAtlas).map((n) => [n.iconAtlas, atlas]));
+    const backgrounds = Object.fromEntries(ASCENDANCY_BACKGROUNDS.map((p) => [p.atlas, {
+      drawCentered: (_ctx, frame, x, y) => draws.push({ frame, x, y })
+    }]));
+    for (const [index, cls] of view.classes.entries()) for (const asc of cls.ascendancies) {
+      draws.length = 0;
+      const offset = getAscendancyView(view, asc.id);
+      renderTree(context, cam, view, { skills: atlas, skillsDisabled: atlas, frame: atlas, mastery: atlas, backgrounds, previews }, {
+        dpr: 1, selectedClass: index, selectedAsc: asc.id, ascOffset: offset, allocated: new Set(), weaponTag: new Map(),
+        searchHits: new Set(), previewKeys: new Set(), previewTag: 0, focusKey: null, hoverKey: null, time: 0,
+      });
+      assert.ok(draws.some((d) => d.frame === offset.background.frame && d.x === 0 && d.y === 0), asc.name);
+    }
+  } finally { if (previous === undefined) delete globalThis.Path2D; else globalThis.Path2D = previous; }
+});
+
+
+test('changing ascendancy or class resets every allocation layer', () => {
+  let state = select(6, 'Warrior1');
+  const ascNode = tree.nodeList.find((n) => n.ascendancyId === 'Warrior1' && n.kind === 'ascNormal');
+  state = click(state, ascNode.key);
+  assert.equal(state.error, null);
+  assert.ok(buildPoints(tree, state).asc > 0);
+  const origin = tree.classStart.get(6);
+  const candidates = tree.nodeList.filter((n) => !n.ascendancyId && !n.classStartIndex && n.kind === 'small')
+    .sort((a,b) => Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y));
+  for (const mode of [0, 1, 2]) {
+    state = buildReducer(state, { type: 'setMode', mode });
+    let assigned = false;
+    for (const node of candidates.slice(0,100)) {
+      if (state.alloc.has(node.key)) continue;
+      const next = click(state, node.key);
+      if (!next.error && next.alloc.get(node.key) === mode) { state = next; assigned = true; break; }
+    }
+    assert.ok(assigned);
+  }
+  assert.ok([0, 1, 2].every((mode) => [...state.alloc.values()].includes(mode)));
+  assert.equal(buildReducer(state, { type: 'selectAsc', id: 'Warrior1', tree }).ascAlloc.size, state.ascAlloc.size);
+  for (const action of [{ type: 'selectAsc', id: 'Warrior2', tree }, { type: 'selectAsc', id: null, tree }, { type: 'selectClass', idx: 2, tree }]) {
+    const next = buildReducer(state, action);
+    assert.equal(next.error, null);
+    assert.equal(next.alloc.size, 0);
+    assert.equal(next.ascAlloc.size, 0);
+    assert.equal(next.mode, 0);
+    assert.equal(buildPoints(tree, next).asc, 0);
+    assert.equal(next.baseBudget, state.baseBudget);
+  }
 });

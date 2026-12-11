@@ -1,0 +1,132 @@
+{
+  "frames": {
+    "honourbound": {
+      "frame": {
+        "x": 1706,
+        "y": 816,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "oathsworn": {
+      "frame": {
+        "x": 1983,
+        "y": 657,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "lead-the-crusade": {
+      "frame": {
+        "x": 1570,
+        "y": 871,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "glorious-entrance": {
+      "frame": {
+        "x": 1522,
+        "y": 1085,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "bannerlord": {
+      "frame": {
+        "x": 1618,
+        "y": 1085,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "esteemed-mentor": {
+      "frame": {
+        "x": 1864,
+        "y": 1191,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "righteous-bastion": {
+      "frame": {
+        "x": 1944,
+        "y": 1191,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "honour-path": {
+      "frame": {
+        "x": 1711,
+        "y": 1194,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "oath-path": {
+      "frame": {
+        "x": 1851,
+        "y": 741,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "crusade-left-path": {
+      "frame": {
+        "x": 1527,
+        "y": 980,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "crusade-right-path": {
+      "frame": {
+        "x": 1623,
+        "y": 980,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "entrance-path": {
+      "frame": {
+        "x": 1527,
+        "y": 1274,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "banner-path": {
+      "frame": {
+        "x": 1623,
+        "y": 1274,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "mentor-path": {
+      "frame": {
+        "x": 1797,
+        "y": 1236,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "bastion-path": {
+      "frame": {
+        "x": 2025,
+        "y": 1236,
+        "w": 22,
+        "h": 22
+      }
+    }
+  },
+  "meta": {
+    "image": "knight-reveal.png",
+    "scale": "0.5",
+    "size": {
+      "w": 3840,
+      "h": 2160
+    }
+  }
+}

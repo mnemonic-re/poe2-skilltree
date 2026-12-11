@@ -1,0 +1,636 @@
+{
+  "id": "preview:Shadow:Infiltrator",
+  "name": "Infiltrator",
+  "className": "Shadow",
+  "allocatable": true,
+  "backgroundFrame": "classShadow:Class2",
+  "iconAtlas": "infiltrator-reveal",
+  "source": "User-provided Infiltrator_Part1.png and Infiltrator_Part2.png",
+  "reference": {
+    "x": 1536,
+    "y": 424,
+    "size": 1040
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "name": "Infiltrator",
+      "kind": "ascStart",
+      "x": 2459,
+      "y": 711,
+      "stats": []
+    },
+    {
+      "id": "stolen-sight",
+      "name": "Stolen Sight",
+      "kind": "ascNotable",
+      "x": 2067,
+      "y": 495,
+      "icon": "stolen-sight",
+      "stats": [
+        "Enemies Blinded by you have 30% reduced Critical Hit Chance",
+        "You have Stolen Sight while a Blinded enemy is in your Presence"
+      ],
+      "flavourText": [
+        "They cannot catch what they cannot see."
+      ],
+      "definitions": [
+        {
+          "name": "Stolen Sight",
+          "text": [
+            "Vision is a valuable tool of the master thief. The Stolen Sight Buff grants:",
+            "20% more Accuracy Rating",
+            "20% more Evasion Rating",
+            "30% increased Critical Hit Chance",
+            "Modifiers to Magnitude of Blind you inflict also apply to Stolen Sight."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perfect-crime",
+      "name": "Perfect Crime",
+      "kind": "ascNotable",
+      "x": 1808,
+      "y": 586,
+      "icon": "perfect-crime",
+      "stats": [
+        "Grants Skill: Scapegoat",
+        "20% of Damage from Hits is taken from your nearest Shade's Life before you"
+      ],
+      "flavourText": [
+        "When the blame falls, leave them chasing shadows."
+      ],
+      "skills": [
+        {
+          "name": "Scapegoat",
+          "category": "Buff",
+          "tags": [
+            "Persistent",
+            "Trigger",
+            "Duration"
+          ],
+          "properties": [
+            "Level: 18",
+            "Cooldown Time: 3.00s"
+          ],
+          "requirements": [
+            "Requires: Level 78"
+          ],
+          "description": "When you're caught in a sticky situation, a decoy is the perfect tool to throw pursuers off the scent. While active, being Hit Triggers the creation of a Shade near you.",
+          "stats": [
+            "Shades have 1433 maximum Life"
+          ],
+          "quality": [
+            "Shades have 0(0-20)% increased maximum Life"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leave-no-trace",
+      "name": "Leave No Trace",
+      "kind": "ascNotable",
+      "x": 1997,
+      "y": 584,
+      "icon": "leave-no-trace",
+      "stats": [
+        "Non-Persistent Area Fire Skills are Detonators",
+        "Skills detonated by Detonators deal 20% more Damage"
+      ],
+      "flavourText": [
+        "Let them search through the ashes. They'll find no answers there."
+      ]
+    },
+    {
+      "id": "expert-planning",
+      "name": "Expert Planning",
+      "kind": "ascNotable",
+      "x": 2325,
+      "y": 779,
+      "icon": "expert-planning",
+      "stats": [
+        "30% increased Cooldown Recovery Rate",
+        "Non-Instant Skills have +1 Cooldown Use"
+      ],
+      "flavourText": [
+        "A good thief improvises. A great thief never has to."
+      ]
+    },
+    {
+      "id": "maligaros-workshop",
+      "name": "Target: Maligaro's Workshop",
+      "kind": "ascNotable",
+      "x": 2188,
+      "y": 1225,
+      "icon": "maligaros-workshop",
+      "stats": [
+        "You discovered Maligaro's Workshop and stole the Black Venom, granting:",
+        "Impales inflicted are Spectral",
+        "Chaos area damage dealt when Extracting Impales inflicts Neurotoxin"
+      ],
+      "flavourText": [
+        "Inquisitor Maligaro was among the most innovative thaumaturgists of the Eternal Empire. His black venom was known to cripple with even the smallest of doses."
+      ],
+      "definitions": [
+        {
+          "name": "Neurotoxin",
+          "text": [
+            "Certain effects allow Chaos damage from Hits to inflict Neurotoxin. Neurotoxin accumulates until it reaches 100%, then Immobilises the target for 5 seconds, preventing them from moving or acting. Players instead have their movement speed Slowed by 70% and cannot act for 3 seconds. In all cases, the target also takes 20% increased Chaos damage for the duration.",
+            "The base Magnitude of Neurotoxin is 1% for every 5% of the target's Ailment Threshold dealt as Chaos damage. Neurotoxin from multiple Hits stacks, but all accumulated Neurotoxin on a target is lost if they do not gain any for 8 seconds.",
+            "A target that accumulates 100% Neurotoxin while already Immobilised will maintain 100% Neurotoxin until they gain more while no longer Immobilised.",
+            "Targets are immune to Neurotoxin for 12 seconds after its effects end."
+          ]
+        },
+        {
+          "name": "Spectral Impale",
+          "text": [
+            "Spectral Impales behave identically to Impale, except that when Extracted they add Chaos damage instead of Physical damage, and cause an explosion that deals unscalable Chaos damage equal to 60% of the stored damage to the target and all other targets within 1.5 metres."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lords-labyrinth",
+      "name": "Target: The Lord's Labyrinth",
+      "kind": "ascNotable",
+      "x": 2260,
+      "y": 1268,
+      "icon": "lords-labyrinth",
+      "stats": [
+        "Grants Skill: Dart Traps",
+        "You secretly entered the Lord's Labyrinth, taking its defences for your own:",
+        "Trigger Dart Traps when one of your Hazards detonate"
+      ],
+      "flavourText": [
+        "Izaro's imperial heart sought to build the ultimate trial. His trap-laden garden must hold many forgotten tools of great challenge."
+      ],
+      "skills": [
+        {
+          "name": "Dart Traps",
+          "category": "Attack",
+          "tags": [
+            "Trigger",
+            "Projectile",
+            "Hazard"
+          ],
+          "properties": [
+            "Level: 18",
+            "Cooldown Time: 0.40s (5 Uses)",
+            "Attack Damage: 120%"
+          ],
+          "requirements": [
+            "Requires: Level 78"
+          ],
+          "description": "This skill is Triggered when your Hazards are created, and fires Maiming and Poisoning darts in a cross pattern.",
+          "stats": [
+            "Hits inflict Poison",
+            "Maim on Hit",
+            "Fires 4 Projectiles in a circle"
+          ],
+          "quality": [
+            "0(0-20)% increased Effect of Maim"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cadigans-forge",
+      "name": "Target: Cadigan's Forge",
+      "kind": "ascNotable",
+      "x": 2336,
+      "y": 1310,
+      "icon": "cadigans-forge",
+      "stats": [
+        "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
+        "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
+        "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
+        "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+      ],
+      "flavourText": [
+        "The king of Kalguur's personal forge is tended by untold hammers. Legends of what they've wrought somehow have carried across the sea."
+      ],
+      "choices": [
+        {
+          "id": "forge-leylines",
+          "name": "Leylines",
+          "stats": [
+            "Grants Skill: Leylines"
+          ],
+          "descriptionPending": true
+        },
+        {
+          "id": "forge-remnants",
+          "name": "Remnants of Kalguur",
+          "stats": [
+            "Grants Skill: Remnants of Kalguur"
+          ],
+          "descriptionPending": true
+        },
+        {
+          "id": "forge-conductive",
+          "name": "Conductive Runes",
+          "stats": [
+            "Grants Skill: Conductive Runes"
+          ],
+          "descriptionPending": true
+        },
+        {
+          "id": "forge-fragments",
+          "name": "Fragments Of One Past",
+          "stats": [
+            "Grants Skill: Fragments Of One Past"
+          ],
+          "descriptionPending": true
+        }
+      ]
+    },
+    {
+      "id": "grand-heist",
+      "name": "The Grand Heist",
+      "kind": "ascNotable",
+      "x": 1714,
+      "y": 1136,
+      "icon": "grand-heist",
+      "stats": [],
+      "flavourText": [
+        "Put your life on the line for the ultimate prize."
+      ],
+      "choices": [
+        {
+          "id": "heist-maligaro",
+          "name": "Maligaro's Perfection",
+          "stats": [
+            "Grants Item: Maligaro's Perfection",
+            "Extract an additional Impale on Hit"
+          ],
+          "skills": [
+            {
+              "name": "Maligaro's Extraction",
+              "category": "Attack",
+              "tags": [
+                "Projectile",
+                "AoE",
+                "Physical",
+                "Channelling"
+              ],
+              "properties": [
+                "Level: 1",
+                "Cost: 4.7 Mana per second",
+                "Attack Speed: 130% of base",
+                "Attack Damage: 10%"
+              ],
+              "requirements": [
+                "Requires: Any Martial Weapon"
+              ],
+              "description": "Channel Maligaro's Power, extend your arm and rip the Impales from targets in front of you, pulling the shards into your grasp. Releasing the Skill fires the shards.",
+              "stats": [
+                "Hits up to 4 targets per Attack time",
+                "Removes Impales from Corpses instead if no target was Hit",
+                "Cannot Impale",
+                "Modifiers to Attack Speed also affect this Skill's cost",
+                "Extraction radius is 6 metres",
+                "Can extract up to 50 Impales per use"
+              ],
+              "quality": [
+                "Hits up to +0(0-2) targets per Attack time"
+              ]
+            }
+          ],
+          "flavourText": [
+            "An arm grotesque, flesh filled with agony, yet the power it wields is worth the price."
+          ]
+        },
+        {
+          "id": "heist-izaro",
+          "name": "Izaro's Prototype",
+          "stats": [
+            "Grants Skill: Izaro's Prototype"
+          ],
+          "skills": [
+            {
+              "name": "Izaro's Prototype",
+              "category": "Totem",
+              "tags": [
+                "AoE",
+                "Duration",
+                "Nova"
+              ],
+              "properties": [
+                "Level: 18",
+                "Cost: 78 Mana"
+              ],
+              "requirements": [
+                "Requires: Level 78"
+              ],
+              "description": "Raise Izaro's Prototype Totem, which holds your Hazards in stasis, preventing them from being Triggered by enemies. It periodically releases a Pulse, detonating and Rearming the Hazards.",
+              "stats": [
+                "Totem duration is 10 seconds",
+                "Limit 1 Totem",
+                "Totem has +55% to all Elemental Resistances",
+                "Totem has +25% to Chaos Resistance",
+                "Pulse radius is 4 metres",
+                "Pulses every 2 seconds",
+                "Modifiers to Cooldown Recovery Rate also apply to Pulse frequency"
+              ],
+              "quality": [
+                "+0(0-2) seconds to Totem duration"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heist-cadigan",
+          "name": "Cadigan's Masterwork",
+          "stats": [
+            "Grants Skill: Cadigan's Masterwork"
+          ],
+          "skills": [
+            {
+              "name": "Cadigan's Masterwork",
+              "category": "Buff",
+              "tags": [
+                "Persistent"
+              ],
+              "properties": [
+                "Level: 18"
+              ],
+              "requirements": [
+                "Requires: Level 78"
+              ],
+              "description": "You are accompanied by a Masterwork Verisium Sentry that grants you random Runic Modifiers. The Modifiers granted change randomly between areas.",
+              "stats": [
+                "52% chance to grant one Runic Modifier",
+                "35% chance to grant two Runic Modifiers",
+                "13% chance to grant three Runic Modifiers"
+              ],
+              "quality": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sight-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2230,
+      "y": 538,
+      "icon": "sight-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "crime-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1907,
+      "y": 529,
+      "icon": "crime-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "fire-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2159,
+      "y": 584,
+      "icon": "fire-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "planning-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2325,
+      "y": 692,
+      "icon": "planning-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "workshop-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2289,
+      "y": 1130,
+      "icon": "workshop-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "labyrinth-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2363,
+      "y": 1173,
+      "icon": "labyrinth-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "forge-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2437,
+      "y": 1215,
+      "icon": "forge-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "heist-workshop-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2037,
+      "y": 1300,
+      "icon": "heist-workshop-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "heist-labyrinth-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2112,
+      "y": 1344,
+      "icon": "heist-labyrinth-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "heist-forge-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2186,
+      "y": 1385,
+      "icon": "heist-forge-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "start",
+      "sight-path"
+    ],
+    [
+      "sight-path",
+      "stolen-sight"
+    ],
+    [
+      "stolen-sight",
+      "crime-path"
+    ],
+    [
+      "crime-path",
+      "perfect-crime"
+    ],
+    [
+      "start",
+      "fire-path"
+    ],
+    [
+      "fire-path",
+      "leave-no-trace"
+    ],
+    [
+      "start",
+      "planning-path"
+    ],
+    [
+      "planning-path",
+      "expert-planning"
+    ],
+    [
+      "start",
+      "workshop-path"
+    ],
+    [
+      "workshop-path",
+      "maligaros-workshop"
+    ],
+    [
+      "start",
+      "labyrinth-path"
+    ],
+    [
+      "labyrinth-path",
+      "lords-labyrinth"
+    ],
+    [
+      "start",
+      "forge-path"
+    ],
+    [
+      "forge-path",
+      "cadigans-forge"
+    ],
+    [
+      "maligaros-workshop",
+      "heist-workshop-path"
+    ],
+    [
+      "heist-workshop-path",
+      "grand-heist"
+    ],
+    [
+      "lords-labyrinth",
+      "heist-labyrinth-path"
+    ],
+    [
+      "heist-labyrinth-path",
+      "grand-heist"
+    ],
+    [
+      "cadigans-forge",
+      "heist-forge-path"
+    ],
+    [
+      "heist-forge-path",
+      "grand-heist"
+    ]
+  ],
+  "curves": {
+    "start|sight-path": {
+      "x": 2360,
+      "y": 552
+    },
+    "sight-path|stolen-sight": {
+      "x": 2150,
+      "y": 493
+    },
+    "stolen-sight|crime-path": {
+      "x": 1980,
+      "y": 490
+    },
+    "crime-path|perfect-crime": {
+      "x": 1855,
+      "y": 551
+    },
+    "start|fire-path": {
+      "x": 2330,
+      "y": 590
+    },
+    "start|workshop-path": {
+      "x": 2625,
+      "y": 1040
+    },
+    "workshop-path|maligaros-workshop": {
+      "x": 2260,
+      "y": 1200
+    },
+    "start|labyrinth-path": {
+      "x": 2660,
+      "y": 1080
+    },
+    "labyrinth-path|lords-labyrinth": {
+      "x": 2330,
+      "y": 1242
+    },
+    "start|forge-path": {
+      "x": 2695,
+      "y": 1120
+    },
+    "forge-path|cadigans-forge": {
+      "x": 2410,
+      "y": 1280
+    },
+    "maligaros-workshop|heist-workshop-path": {
+      "x": 2110,
+      "y": 1290
+    },
+    "heist-workshop-path|grand-heist": {
+      "x": 1830,
+      "y": 1310
+    },
+    "lords-labyrinth|heist-labyrinth-path": {
+      "x": 2190,
+      "y": 1338
+    },
+    "heist-labyrinth-path|grand-heist": {
+      "x": 1850,
+      "y": 1390
+    },
+    "cadigans-forge|heist-forge-path": {
+      "x": 2260,
+      "y": 1380
+    },
+    "heist-forge-path|grand-heist": {
+      "x": 1850,
+      "y": 1460
+    }
+  }
+}

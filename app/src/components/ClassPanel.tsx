@@ -68,10 +68,13 @@ function ClassPanel({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
           >
+            {!selectedAsc && <div className="class-preview-note">Choose an ascendancy to display it in the centre.</div>}
             {ascendancies.map((a) => {
               return (
-                <div
+                <button
+                  type="button"
                   key={a.id}
+                  aria-pressed={selectedAsc === a.id}
                   className={
                     "asc-chip" +
                     (selectedAsc === a.id ? " active" : "")
@@ -79,8 +82,8 @@ function ClassPanel({
                   onClick={() => onSelectAsc(selectedAsc === a.id ? null : a.id)}
                 >
                   <span className="asc-chip__name">{a.name}</span>
-                  <span className="asc-chip__tag">{a.preview ? "REVEAL PREVIEW" : a.id}</span>
-                </div>
+                  <span className="asc-chip__tag">{a.preview ? "REVEAL PREVIEW" : a.backgroundFrame ? "ASCENDANCY" : a.id}</span>
+                </button>
               );
             })}
           </motion.div>

@@ -22,6 +22,10 @@ export interface RawNode {
   in?: string[];
   out?: string[];
   edges?: number[];
+  connections?: Omit<RawEdge, "from">[];
+  grantedSkill?: RawGrantedSkill;
+  isMultipleChoiceVariant?: boolean;
+  variantEffects?: { effect: number; stats?: string[]; grantedSkill?: RawGrantedSkill }[];
   grantedStrength?: number;
   grantedDexterity?: number;
   grantedIntelligence?: number;
@@ -32,7 +36,7 @@ export interface RawNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   multipleChoiceParent?: number | string;
-  unlockConstraint?: { nodes?: number[]; ascendancy?: string };
+  unlockConstraint?: { nodes?: (number | string)[]; ascendancy?: string };
 }
 
 export interface RawGroup {
@@ -51,8 +55,11 @@ export interface RawEdge {
 }
 
 export interface Ascendancy {
+  overridePairs?: Record<string, number>;
   id: string;
   name: string;
+  offsetX?: number;
+  offsetY?: number;
   image?: string;
   flavourText?: string;
   preview?: boolean;
@@ -60,6 +67,20 @@ export interface Ascendancy {
 }
 
 /** Values transcribed from a revealed skill tooltip, retained at its shown level. */
+export interface RawSkillProperty {
+  name: string;
+  values: [string, number][];
+}
+
+export interface RawGrantedSkill {
+  typeLine: string;
+  properties?: RawSkillProperty[];
+  requirements?: RawSkillProperty[];
+  weaponRequirements?: RawSkillProperty[];
+  secDescrText?: string;
+  gemTabs?: { name: string | null; pages: { skillName?: string; stats?: string[]; properties?: RawSkillProperty[] }[] }[];
+}
+
 export interface SkillDescription {
   name: string;
   category: string;
@@ -103,7 +124,7 @@ export interface RawData {
   classes: ClassInfo[];
   groups: Record<string, RawGroup>;
   nodes: Record<string, RawNode>;
-  edges: RawEdge[];
+  edges?: RawEdge[];
   jewelSlots: (number | string)[];
   skillOverrides?: Record<string, SkillOverride | SkillOverride[]>;
   min_x: number;
@@ -123,6 +144,8 @@ export type NodeKind =
   | "small";
 
 export interface TreeNode {
+  hidden?: boolean; // Tooltip-only choice options have no separate world-space socket.
+  descriptionPending?: boolean;
   key: string; // numeric skill id (dict key)
   id?: string;
   name: string;
@@ -143,7 +166,7 @@ export interface TreeNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   multipleChoiceParent?: string;
-  unlockConstraint?: { nodes?: number[]; ascendancy?: string };
+  unlockConstraint?: { nodes?: (number | string)[]; ascendancy?: string };
   preview?: boolean;
   ascendancyName?: string;
   previewSocket?: boolean;

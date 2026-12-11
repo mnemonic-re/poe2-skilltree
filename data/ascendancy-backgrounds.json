@@ -3,200 +3,218 @@
     "className": "Shadow",
     "atlas": "background-shadow",
     "frame": "classShadow:Class1",
-    "x": 6500,
-    "y": 15000,
+    "x": 16700,
+    "y": 15500,
     "size": 3000
   },
   {
     "className": "Shadow",
     "atlas": "background-shadow",
     "frame": "classShadow:Class2",
-    "x": 10500,
-    "y": 15000,
+    "x": 20500,
+    "y": 15500,
     "size": 3000
   },
   {
     "className": "Witch",
     "atlas": "background-witch",
-    "frame": "classWitch:AbyssalLich",
-    "x": 8750,
-    "y": -18150,
+    "frame": "classWitch:Class4",
+    "x": 5700,
+    "y": -17700,
     "size": 3000
   },
   {
     "className": "Witch",
     "atlas": "background-witch",
     "frame": "classWitch:Class1",
-    "x": -308.88505822359997,
-    "y": -17607.3,
+    "x": -5700,
+    "y": -17700,
     "size": 3000
   },
   {
     "className": "Witch",
     "atlas": "background-witch",
     "frame": "classWitch:Class2",
-    "x": 2442.7399417764,
-    "y": -17604.4,
+    "x": -1900,
+    "y": -17700,
     "size": 3000
   },
   {
     "className": "Witch",
     "atlas": "background-witch",
     "frame": "classWitch:Class3",
-    "x": 5253.6899417764,
-    "y": -17681.2,
+    "x": 1900,
+    "y": -17700,
     "size": 3000
   },
   {
     "className": "Ranger",
     "atlas": "background-ranger",
     "frame": "classRanger:Class1",
-    "x": 14459.550000000001,
-    "y": 4806.44,
+    "x": 16700,
+    "y": 11000,
     "size": 3000
   },
   {
     "className": "Ranger",
     "atlas": "background-ranger",
     "frame": "classRanger:Class3",
-    "x": 15425.25,
-    "y": 6788.23,
+    "x": 20500,
+    "y": 11000,
     "size": 3000
   },
   {
     "className": "Warrior",
     "atlas": "background-warrior",
     "frame": "classWarrior:Class1",
-    "x": -17813.45,
-    "y": 3678.1899999999996,
+    "x": -17700,
+    "y": 4300,
     "size": 3000
   },
   {
     "className": "Warrior",
     "atlas": "background-warrior",
     "frame": "classWarrior:Class2",
-    "x": -20001.65,
-    "y": 4501.88,
+    "x": -21500,
+    "y": 4300,
     "size": 3000
   },
   {
     "className": "Warrior",
     "atlas": "background-warrior",
     "frame": "classWarrior:Class3",
-    "x": -20825.350000000002,
-    "y": 6793.09,
+    "x": -25300,
+    "y": 4300,
     "size": 3000
   },
   {
     "className": "Sorceress",
     "atlas": "background-sorceress",
     "frame": "classSorceress:Class1",
-    "x": -3808.0900582236,
-    "y": -16469.5,
+    "x": -3800,
+    "y": -22200,
     "size": 3000
   },
   {
     "className": "Sorceress",
     "atlas": "background-sorceress",
     "frame": "classSorceress:Class2",
-    "x": -5794.690058223599,
-    "y": -14531.3,
+    "x": 0,
+    "y": -22200,
     "size": 3000
   },
   {
     "className": "Sorceress",
     "atlas": "background-sorceress",
     "frame": "classSorceress:Class3",
-    "x": -2650.2800582236,
-    "y": -14159.9,
+    "x": 3800,
+    "y": -22200,
     "size": 3000
   },
   {
     "className": "Huntress",
     "atlas": "background-huntress",
     "frame": "classHuntress:Class1",
-    "x": 18363.45,
-    "y": 4993.29,
+    "x": 20500,
+    "y": 2500,
     "size": 3000
   },
   {
     "className": "Huntress",
     "atlas": "background-huntress",
     "frame": "classHuntress:Class2",
-    "x": 17900.75,
-    "y": 6743.64,
+    "x": 16700,
+    "y": 2500,
     "size": 3000
   },
   {
     "className": "Huntress",
     "atlas": "background-huntress",
     "frame": "classHuntress:Class3",
-    "x": 20545.350000000002,
-    "y": 7300.05,
+    "x": 24300,
+    "y": 2500,
     "size": 3000
   },
   {
     "className": "Mercenary",
     "atlas": "background-mercenary",
     "frame": "classMercenary:Class1",
-    "x": -5780.3299841161,
-    "y": 16378.599999999999,
+    "x": -3800,
+    "y": 17700,
     "size": 3000
   },
   {
     "className": "Mercenary",
     "atlas": "background-mercenary",
     "frame": "classMercenary:Class2",
-    "x": -7044.149984116099,
-    "y": 18812.6,
+    "x": 0,
+    "y": 17700,
     "size": 3000
   },
   {
     "className": "Mercenary",
     "atlas": "background-mercenary",
     "frame": "classMercenary:Class3",
-    "x": -4507.2099841161,
-    "y": 18864.5,
+    "x": 3800,
+    "y": 17700,
     "size": 3000
   },
   {
     "className": "Monk",
     "atlas": "background-monk",
     "frame": "classMonk:Class1",
-    "x": 14781.150000000001,
-    "y": -5800.77,
+    "x": 16700,
+    "y": -6000,
     "size": 3000
   },
   {
     "className": "Monk",
     "atlas": "background-monk",
     "frame": "classMonk:Class2",
-    "x": 14719.150000000001,
-    "y": -3252.67,
+    "x": 20500,
+    "y": -6000,
     "size": 3000
   },
   {
     "className": "Monk",
     "atlas": "background-monk",
     "frame": "classMonk:Class3",
-    "x": 17078.850000000002,
-    "y": -4639.15,
+    "x": 24300,
+    "y": -6000,
     "size": 3000
   },
   {
     "className": "Druid",
     "atlas": "background-druid",
     "frame": "classDruid:Class1",
-    "x": -21443.850000000002,
-    "y": -2061.53,
+    "x": -21500,
+    "y": -2800,
     "size": 3000
   },
   {
     "className": "Druid",
     "atlas": "background-druid",
     "frame": "classDruid:Class2",
-    "x": -19326.15,
-    "y": -2864.3,
+    "x": -17700,
+    "y": -2800,
     "size": 3000
+  },
+  {
+    "className": "Duelist",
+    "atlas": "background-duelist",
+    "frame": "classDuelist:Class2",
+    "x": -1900,
+    "y": 22200,
+    "size": 3000,
+    "label": "The Knight"
+  },
+  {
+    "className": "Duelist",
+    "atlas": "background-duelist",
+    "frame": "classDuelist:Class1",
+    "x": 1900,
+    "y": 22200,
+    "size": 3000,
+    "label": "Master of Arms"
   }
 ]

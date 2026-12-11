@@ -1,0 +1,156 @@
+{
+  "frames": {
+    "stolen-sight": {
+      "frame": {
+        "x": 2051,
+        "y": 479,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "perfect-crime": {
+      "frame": {
+        "x": 350,
+        "y": 1160,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "leave-no-trace": {
+      "frame": {
+        "x": 1981,
+        "y": 568,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "expert-planning": {
+      "frame": {
+        "x": 2309,
+        "y": 763,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "maligaros-workshop": {
+      "frame": {
+        "x": 2172,
+        "y": 1209,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "lords-labyrinth": {
+      "frame": {
+        "x": 2244,
+        "y": 1252,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "cadigans-forge": {
+      "frame": {
+        "x": 2320,
+        "y": 1294,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "grand-heist": {
+      "frame": {
+        "x": 1698,
+        "y": 1120,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "sight-path": {
+      "frame": {
+        "x": 2219,
+        "y": 527,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "crime-path": {
+      "frame": {
+        "x": 1896,
+        "y": 518,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "fire-path": {
+      "frame": {
+        "x": 2148,
+        "y": 573,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "planning-path": {
+      "frame": {
+        "x": 2314,
+        "y": 681,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "workshop-path": {
+      "frame": {
+        "x": 2278,
+        "y": 1119,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "labyrinth-path": {
+      "frame": {
+        "x": 2352,
+        "y": 1162,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "forge-path": {
+      "frame": {
+        "x": 2426,
+        "y": 1204,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "heist-workshop-path": {
+      "frame": {
+        "x": 2026,
+        "y": 1289,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "heist-labyrinth-path": {
+      "frame": {
+        "x": 2101,
+        "y": 1333,
+        "w": 22,
+        "h": 22
+      }
+    },
+    "heist-forge-path": {
+      "frame": {
+        "x": 2175,
+        "y": 1374,
+        "w": 22,
+        "h": 22
+      }
+    }
+  },
+  "meta": {
+    "image": "infiltrator-reveal.png",
+    "scale": "0.5",
+    "size": {
+      "w": 3840,
+      "h": 2160
+    }
+  }
+}

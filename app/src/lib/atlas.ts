@@ -118,7 +118,7 @@ export function validateTreeAssets(tree: ParsedTree, set: AtlasSet): void {
     }
   };
   for (const n of tree.nodeList) {
-    if (n.preview) {
+    if (n.iconAtlas) {
       if (n.icon && (!n.iconAtlas || !set.previews?.[n.iconAtlas]?.has(n.icon))) throw new Error(`Missing reveal icon for ${n.name}.`);
     } else if (n.kind !== "mastery") checkIcon(n.icon, n.name);
   }

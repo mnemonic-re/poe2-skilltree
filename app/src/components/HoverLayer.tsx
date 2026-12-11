@@ -1,12 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import Tooltip from "./Tooltip";
-import type { TreeNode, NodeOverride } from "../types";
+import type { TreeNode, NodeOverride, ParsedTree } from "../types";
 
 export interface HoverHandle {
   setHover: (node: TreeNode | null, x: number, y: number) => void;
 }
 
 interface Props {
+  tree: ParsedTree | null;
+  allocated: Set<string>;
+  onChoose: (node: TreeNode) => void;
   overrides: Map<string, NodeOverride> | null;
   className?: string;
 }
@@ -17,7 +20,7 @@ interface Props {
  * not on every pixel of movement.
  */
 const HoverLayer = forwardRef<HoverHandle, Props>(function HoverLayer(
-  { overrides, className },
+  { overrides, className, tree, allocated, onChoose },
   ref
 ) {
   const [h, setH] = useState<{ node: TreeNode; x: number; y: number } | null>(null);
@@ -51,6 +54,9 @@ const HoverLayer = forwardRef<HoverHandle, Props>(function HoverLayer(
       y={h.y}
       override={overrides?.get(h.node.key)}
       className={className}
+      choices={tree?.nodeList.filter((node) => node.isMultipleChoiceOption && node.multipleChoiceParent === h.node.key)}
+      allocated={allocated}
+      onChoose={onChoose}
       onPointerEnter={keepOpen}
       onPointerLeave={() => { keepOpen(); setH(null); }}
     />

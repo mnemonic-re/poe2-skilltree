@@ -18,7 +18,7 @@ const hash = createHash('sha256').update(JSON.stringify(tree)).digest('hex');
 if (hash !== manifest.sha256 || manifest.revision !== `poe2-${manifest.gameVersion}-${hash.slice(0, 12)}`) {
   throw new Error('Canonical tree JSON changed without updating its manifest checksum and data revision.');
 }
-if (!tree.nodes || !Array.isArray(tree.edges) || !Array.isArray(tree.classes)) throw new Error('Invalid tree export.');
+if (!tree.nodes || (tree.edges !== undefined && !Array.isArray(tree.edges)) || !Array.isArray(tree.classes)) throw new Error('Invalid tree export.');
 const assetsDir = path.join(ROOT, 'assets');
 const assets = fs.readdirSync(assetsDir);
 // Validate inputs before publishing any generated data. Missing files must fail preparation.

@@ -1,0 +1,570 @@
+{
+  "id": "preview:Duelist:Knight",
+  "name": "The Knight",
+  "className": "Duelist",
+  "allocatable": true,
+  "backgroundFrame": "classDuelist:Class1",
+  "iconAtlas": "knight-reveal",
+  "source": "User-provided Knight1.png and Knight2.png",
+  "reference": {
+    "x": 1395,
+    "y": 560,
+    "size": 1050
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "name": "The Knight",
+      "kind": "ascStart",
+      "x": 1920,
+      "y": 1531,
+      "stats": []
+    },
+    {
+      "id": "honourbound",
+      "name": "Honourbound",
+      "kind": "ascNotable",
+      "x": 1722,
+      "y": 832,
+      "icon": "honourbound",
+      "stats": [
+        "Grants Skill: Honourbound Blade",
+        "Gain 4 Valour every 2 seconds while a Rare or Unique monster is in your Presence",
+        "Gain 4 Valour per 10 Glory consumed"
+      ],
+      "skills": [
+        {
+          "name": "Honourbound Blade",
+          "category": "Attack",
+          "tags": [
+            "Trigger",
+            "Melee",
+            "AoE"
+          ],
+          "properties": [
+            "Level: 15"
+          ],
+          "requirements": [
+            "Requires: Level 64"
+          ],
+          "description": "Generate Valour in combat to become Honourbound, causing your Strikes to consume Valour to launch forward Waves of Justice.",
+          "stats": [
+            "Become Honourbound on reaching maximum Valour",
+            "While Honourbound, Strikes consume 5 Valour to Trigger Waves of Justice",
+            "Cannot gain Valour while Honourbound",
+            "Count as having maximum Valour while Honourbound"
+          ],
+          "quality": []
+        }
+      ]
+    },
+    {
+      "id": "oathsworn",
+      "name": "Oathsworn",
+      "kind": "ascNotable",
+      "x": 1999,
+      "y": 673,
+      "icon": "oathsworn",
+      "stats": [
+        "When you become Honourbound, gain a random non-damaging Shrine buff for 20 seconds"
+      ]
+    },
+    {
+      "id": "lead-the-crusade",
+      "name": "Lead the Crusade",
+      "kind": "ascNotable",
+      "x": 1586,
+      "y": 887,
+      "icon": "lead-the-crusade",
+      "stats": [
+        "Skills which require Glory generate 3 Glory every 2 seconds"
+      ],
+      "choices": [
+        {
+          "id": "crusade-single",
+          "name": "15% more Damage while a single Rare or Unique enemy is in your Presence",
+          "stats": [
+            "15% more Damage while a single Rare or Unique enemy is in your Presence",
+            "15% less Damage taken while Surrounded"
+          ]
+        },
+        {
+          "id": "crusade-surrounded",
+          "name": "15% more Damage while Surrounded",
+          "stats": [
+            "15% more Damage while Surrounded",
+            "15% less Damage taken while a single Rare or Unique enemy is in your Presence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glorious-entrance",
+      "name": "Glorious Entrance",
+      "kind": "ascNotable",
+      "x": 1538,
+      "y": 1101,
+      "icon": "glorious-entrance",
+      "stats": [
+        "Grants Skill: Liberator's Chariot"
+      ],
+      "skills": [
+        {
+          "name": "Liberator's Chariot",
+          "category": "Banner",
+          "tags": [
+            "Attack",
+            "Melee",
+            "AoE",
+            "Physical",
+            "Duration",
+            "Channelling",
+            "Travel",
+            "Conditional"
+          ],
+          "properties": [
+            "Level: 15",
+            "Cost: 7.2 Mana per second",
+            "Added Attack Time: +0.10s",
+            "Attack Damage: 558%"
+          ],
+          "requirements": [
+            "Requires: Level 64"
+          ],
+          "description": "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup, pushing through enemies and exploding when crashing into obstacles that cannot be pushed. Provides a Banner Aura while Channelling which is placed when the charge ends.",
+          "stats": [
+            "This skill generates 50% less Glory from Unique Monsters",
+            "Requires 100 Glory to use",
+            "This skill generates 100% of Monster Power as Glory when you Hit with an Attack",
+            "400% more Stun buildup",
+            "Charge speed is affected by movement speed modifiers instead of attack speed modifiers",
+            "30% increased movement speed while Charging",
+            "Standards are Triggered while Charging with 100% increased Cooldown Recovery Rate"
+          ],
+          "quality": []
+        }
+      ]
+    },
+    {
+      "id": "bannerlord",
+      "name": "Bannerlord",
+      "kind": "ascNotable",
+      "x": 1634,
+      "y": 1101,
+      "icon": "bannerlord",
+      "stats": [],
+      "choices": [
+        {
+          "id": "standard-maraketh",
+          "name": "Maraketh Standard",
+          "stats": [
+            "Grants Skill: Maraketh Standard"
+          ],
+          "skills": [
+            {
+              "name": "Maraketh Standard",
+              "category": "Attack",
+              "tags": [
+                "Buff",
+                "Persistent",
+                "Trigger",
+                "AoE",
+                "Duration"
+              ],
+              "properties": [
+                "Level: 15"
+              ],
+              "requirements": [
+                "Requires: Level 64"
+              ],
+              "description": "Your placed Banners periodically kick up Whirlwinds, Slowing enemies and Blinding them in its area of effect. Entering or leaving the Whirlwind collapses it, dealing damage, causing Knockback and Buffing nearby Allies.",
+              "stats": [
+                "Create 3 Whirlwinds when you place a Banner",
+                "Placed Banners create a Whirlwind every 2.2 seconds",
+                "Placed Banners add a stage to a Whirlwind in their area every second",
+                "Modifiers to Cooldown Recovery Rate also apply to Whirlwind creation and stage gain frequency"
+              ],
+              "quality": []
+            }
+          ]
+        },
+        {
+          "id": "standard-karui",
+          "name": "Karui Standard",
+          "stats": [
+            "Grants Skill: Karui Standard"
+          ],
+          "skills": [
+            {
+              "name": "Karui Standard",
+              "category": "Attack",
+              "tags": [
+                "Buff",
+                "Persistent",
+                "Trigger",
+                "Melee",
+                "Slam",
+                "AoE",
+                "Duration"
+              ],
+              "properties": [
+                "Level: 15"
+              ],
+              "requirements": [
+                "Requires: Level 64"
+              ],
+              "description": "Your placed Banners periodically thrust Earthen protrusions from the ground. Warcries performed near these protrusions will cause them to shatter, Slamming surrounding enemies and Buffing nearby Allies.",
+              "stats": [
+                "Create 3 Earthen Protrusions when you place a Banner",
+                "Placed Banners create an Earthen Protrusion every 1.4 seconds",
+                "Modifiers to Cooldown Recovery Rate also apply to Earthen Protrusion frequency"
+              ],
+              "quality": []
+            }
+          ]
+        },
+        {
+          "id": "standard-vaal",
+          "name": "Vaal Standard",
+          "stats": [
+            "Grants Skill: Vaal Standard"
+          ],
+          "skills": [
+            {
+              "name": "Vaal Standard",
+              "category": "Spell",
+              "tags": [
+                "Buff",
+                "Persistent",
+                "Trigger",
+                "AoE",
+                "Physical",
+                "Duration"
+              ],
+              "properties": [
+                "Level: 15"
+              ],
+              "requirements": [
+                "Requires: Level 64"
+              ],
+              "description": "Your placed Banners periodically forms fields of Blood Ground, dealing damage over time to enemies in its area of effect, and Buffing Allies that enter them for a short time.",
+              "stats": [
+                "Create 2 Blood Fields when you place a Banner",
+                "Placed Banners create a Blood Field every 8 seconds",
+                "Modifiers to Cooldown Recovery Rate also apply to Blood Field frequency"
+              ],
+              "quality": []
+            }
+          ]
+        },
+        {
+          "id": "standard-ezomyte",
+          "name": "Ezomyte Standard",
+          "stats": [
+            "Grants Skill: Ezomyte Standard"
+          ],
+          "skills": [
+            {
+              "name": "Ezomyte Standard",
+              "category": "Buff",
+              "tags": [
+                "Persistent",
+                "AoE",
+                "Aura",
+                "Meta"
+              ],
+              "properties": [
+                "Level: 15"
+              ],
+              "requirements": [
+                "Requires: Level 64"
+              ],
+              "description": "Your placed Banners apply the socketed Curse Skill to any enemies within their area.",
+              "stats": [
+                "Banner Auras also apply socketed Curse Skills to Enemies",
+                "Supported Curses have 20% less Magnitudes"
+              ],
+              "quality": [
+                "Supported Curses have 0(0-5)% more Magnitudes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "standard-kalguuran",
+          "name": "Kalguuran Standard",
+          "stats": [
+            "Grants Skill: Kalguuran Standard"
+          ],
+          "skills": [
+            {
+              "name": "Kalguuran Standard",
+              "category": "Attack",
+              "tags": [
+                "Buff",
+                "Persistent",
+                "Trigger",
+                "AoE",
+                "Lightning",
+                "Duration",
+                "Hazard"
+              ],
+              "properties": [
+                "Level: 15"
+              ],
+              "requirements": [
+                "Requires: Level 64"
+              ],
+              "description": "Your placed Banners periodically mark the ground with runes. These Runemarks explode when enemies approach dealing Attack damage that is not based on your Weapon's damage, applying Electrocution Buildup, and Buffing nearby Allies.",
+              "stats": [
+                "Create 6 Runemarks when you place a Banner",
+                "Placed Banners creates a Runemark every 0.75 seconds",
+                "Modifiers to Cooldown Recovery Rate also apply to Runemark frequency"
+              ],
+              "quality": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "esteemed-mentor",
+      "name": "Esteemed Mentor",
+      "kind": "ascNotable",
+      "x": 1880,
+      "y": 1207,
+      "icon": "esteemed-mentor",
+      "stats": [
+        "Grants Skill: Summon Squire"
+      ],
+      "skills": [
+        {
+          "name": "Summon Squire",
+          "category": "Minion",
+          "tags": [
+            "Companion",
+            "Persistent",
+            "Meta"
+          ],
+          "properties": [
+            "Level: 15"
+          ],
+          "requirements": [
+            "Requires: Level 64"
+          ],
+          "description": "Summon a Reviving Companion to aid you in combat. Your Squire can be given equipment in the Skills Panel and will use socketed Skills.",
+          "stats": [
+            "Squire is one level lower than you",
+            "Squire has 90 to all Attributes",
+            "Squire has +25 to each Attribute per Socketed Gem which requires that Attribute, doubled for Single-Attribute Gems",
+            "Can only use Non-Talisman Melee Martial Weapons",
+            "Can only use Melee Attacks, Warcries and Marks",
+            "Cannot use Skills granted by Equipment",
+            "Squire deals 20% more Damage for each different Skill they have used in the past 8 seconds",
+            "Squire takes 80% less Damage",
+            "Increases and reductions to Squire's maximum Life instead apply to Toughness",
+            "Squire has +30% to all Elemental Resistances"
+          ],
+          "quality": [
+            "Squire has 0(0-20) to all Attributes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "righteous-bastion",
+      "name": "Righteous Bastion",
+      "kind": "ascNotable",
+      "x": 1960,
+      "y": 1207,
+      "icon": "righteous-bastion",
+      "stats": [
+        "Gain Guard for 4 seconds equal to 25% of Damage Blocked"
+      ]
+    },
+    {
+      "id": "honour-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1722,
+      "y": 1205,
+      "icon": "honour-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "oath-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1862,
+      "y": 752,
+      "icon": "oath-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "crusade-left-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1538,
+      "y": 991,
+      "icon": "crusade-left-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "crusade-right-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1634,
+      "y": 991,
+      "icon": "crusade-right-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "entrance-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1538,
+      "y": 1285,
+      "icon": "entrance-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "banner-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1634,
+      "y": 1285,
+      "icon": "banner-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "mentor-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 1808,
+      "y": 1247,
+      "icon": "mentor-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    },
+    {
+      "id": "bastion-path",
+      "name": "Unrevealed passive",
+      "kind": "ascNormal",
+      "x": 2036,
+      "y": 1247,
+      "icon": "bastion-path",
+      "stats": [
+        "This passive's name and modifiers are not shown in the supplied images."
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "start",
+      "honour-path"
+    ],
+    [
+      "honour-path",
+      "honourbound"
+    ],
+    [
+      "honourbound",
+      "oath-path"
+    ],
+    [
+      "oath-path",
+      "oathsworn"
+    ],
+    [
+      "start",
+      "entrance-path"
+    ],
+    [
+      "entrance-path",
+      "glorious-entrance"
+    ],
+    [
+      "glorious-entrance",
+      "crusade-left-path"
+    ],
+    [
+      "crusade-left-path",
+      "lead-the-crusade"
+    ],
+    [
+      "start",
+      "banner-path"
+    ],
+    [
+      "banner-path",
+      "bannerlord"
+    ],
+    [
+      "bannerlord",
+      "crusade-right-path"
+    ],
+    [
+      "crusade-right-path",
+      "lead-the-crusade"
+    ],
+    [
+      "start",
+      "mentor-path"
+    ],
+    [
+      "mentor-path",
+      "esteemed-mentor"
+    ],
+    [
+      "start",
+      "bastion-path"
+    ],
+    [
+      "bastion-path",
+      "righteous-bastion"
+    ]
+  ],
+  "curves": {
+    "start|honour-path": {
+      "x": 1730,
+      "y": 1435
+    },
+    "start|entrance-path": {
+      "x": 1590,
+      "y": 1460
+    },
+    "start|banner-path": {
+      "x": 1710,
+      "y": 1460
+    },
+    "start|mentor-path": {
+      "x": 1810,
+      "y": 1435
+    },
+    "mentor-path|esteemed-mentor": {
+      "x": 1846,
+      "y": 1241
+    },
+    "start|bastion-path": {
+      "x": 2080,
+      "y": 1420
+    },
+    "bastion-path|righteous-bastion": {
+      "x": 1994,
+      "y": 1241
+    }
+  }
+}
