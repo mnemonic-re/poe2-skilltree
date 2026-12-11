@@ -240,7 +240,7 @@ body {
 /* ---- Search (top-center, above the tree) -------------------------------- */
 
 .search {
-  top: 175px;
+  top: 20px;
   left: 0;
   right: 0;
   margin-inline: auto;
@@ -417,7 +417,7 @@ body {
 .build {
   top: 20px;
   left: 22px;
-  max-width: calc(100vw - 340px);
+  max-width: calc(50vw - 205px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -710,23 +710,23 @@ body {
 /* ---- Responsive: 14" / tablets — stack points bar under search --------- */
 
 @media (max-width: 1280px) {
-  .build {
+  .search {
     top: 12px;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(360px, calc(100vw - 100px));
+  }
+  .build {
+    top: 76px;
     left: 12px;
     max-width: calc(100vw - 320px);
     justify-content: flex-start;
     flex-wrap: wrap;
     row-gap: 8px;
   }
-  .search {
-    top: 165px;
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    width: min(360px, calc(100vw - 100px));
-  }
   .right-sidebar {
-    top: 12px;
+    top: 76px;
     right: 12px;
   }
 }

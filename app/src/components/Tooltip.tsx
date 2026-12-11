@@ -20,7 +20,7 @@ export default function Tooltip({ node, x, y, override, className, choices = [],
   const skills = [...(node.skills ?? []), ...(chosen?.skills ?? [])];
   const width = Math.min(detailed ? 440 : 340, window.innerWidth - 32);
   const left = Math.max(16, Math.min(x + 12, window.innerWidth - width - 16));
-  const maxTop = Math.max(16, window.innerHeight - (detailed ? 420 : 280));
+  const maxTop = Math.max(16, window.innerHeight - (detailed ? 640 : 280));
   const top = Math.max(16, Math.min(y + 12, maxTop));
   const kindClass =
     node.kind === "keystone" ? "k-keystone" : node.kind.includes("otable") ? "k-notable" : "";
