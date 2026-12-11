@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import type { TreeNode, NodeOverride } from "../types";
 import { cleanStat, KIND_LABEL } from "../lib/text";
 
@@ -15,13 +16,21 @@ interface Props {
 }
 
 export default function Tooltip({ node, x, y, override, className, choices = [], allocated, onChoose, onPointerEnter, onPointerLeave }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
   const detailed = !!(node.skills?.length || node.definitions?.length || choices.length);
   const chosen = choices.find((choice) => allocated?.has(choice.key));
-  const skills = [...(node.skills ?? []), ...(chosen?.skills ?? [])];
-  const width = Math.min(detailed ? 440 : 340, window.innerWidth - 32);
+  const skills = [...(node.skills ?? []), ...(choices.length ? [] : chosen?.skills ?? [])];
+  const width = Math.min(choices.length > 1 ? 620 : detailed ? 440 : 340, window.innerWidth - 32);
   const left = Math.max(16, Math.min(x + 12, window.innerWidth - width - 16));
-  const maxTop = Math.max(16, window.innerHeight - (detailed ? 640 : 280));
-  const top = Math.max(16, Math.min(y + 12, maxTop));
+  const [top, setTop] = useState(() => Math.max(16, Math.min(y + 12, window.innerHeight - 300)));
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const height = el.offsetHeight;
+    setTop(Math.max(16, Math.min(y + 12, window.innerHeight - height - 16)));
+  }, [node.key, x, y, choices.length, chosen?.key]);
+
   const kindClass =
     node.kind === "keystone" ? "k-keystone" : node.kind.includes("otable") ? "k-notable" : "";
 
@@ -30,8 +39,13 @@ export default function Tooltip({ node, x, y, override, className, choices = [],
   const stats = override?.stats ?? node.stats;
 
   return (
-    <div className={`tooltip ${kindClass}${detailed ? " tooltip--detailed" : ""}`} style={{ left, top, width, maxHeight: window.innerHeight - top - 16 }}
-      onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+    <div
+      ref={ref}
+      className={`tooltip ${kindClass}${detailed ? " tooltip--detailed" : ""}`}
+      style={{ left, top, width, maxHeight: window.innerHeight - 32 }}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
       <div className="tooltip__name">{name}</div>
       <div className="tooltip__kind">
         {KIND_LABEL[node.kind]}
